@@ -20,7 +20,10 @@ export function createFilterControls({ state, sources, elements, actions }) {
     chip.className = 'active-genre-chip';
     chip.textContent = `${label} ×`;
     chip.setAttribute('aria-label', ariaLabel);
-    bindChipRemoval(chip, container, onRemove, activeChipFallback);
+    const fallback = container === elements.mobileFilterActiveFilters
+      ? () => elements.mobileFilterCloseButton
+      : activeChipFallback;
+    bindChipRemoval(chip, container, onRemove, fallback);
     container.append(chip);
   }
 
@@ -106,6 +109,33 @@ export function createFilterControls({ state, sources, elements, actions }) {
     if (state.runtime) {
       const label = state.runtime === 'under-90' ? 'Under 90 min' : state.runtime === '90-120' ? '90–120 min' : 'Over 120 min';
       appendFacetChip(elements.activeGenreFilters, label, `Remove runtime filter: ${label}`, () => actions.setRuntime(''));
+    }
+
+    const selectedFilterCount = state.genres.length + state.directors.length + state.sourceLists.length
+      + Number(state.filter !== 'all') + Number(Boolean(state.country)) + Number(Boolean(state.language))
+      + Number(state.decade !== '') + Number(Boolean(state.runtime));
+    elements.mobileFilterActiveCount.textContent = selectedFilterCount
+      ? `${selectedFilterCount} active ${selectedFilterCount === 1 ? 'filter' : 'filters'}`
+      : 'No filters selected';
+    elements.mobileFilterClearButton.disabled = selectedFilterCount === 0;
+    elements.mobileFilterActiveFilters.replaceChildren();
+    elements.mobileFilterActiveFilters.hidden = selectedFilterCount === 0;
+    if (state.filter !== 'all') {
+      const label = state.filter === 'watched' ? 'Watched' : 'Unwatched';
+      appendFacetChip(elements.mobileFilterActiveFilters, label, `Remove ${state.filter} filter`, () => actions.setWatchFilter('all'));
+    }
+    state.genres.forEach((genre) => appendFacetChip(elements.mobileFilterActiveFilters, genre, `Remove ${genre} genre filter`, () => actions.toggleGenre(genre)));
+    state.directors.forEach((director) => appendFacetChip(elements.mobileFilterActiveFilters, `Director: ${director}`, `Remove ${director} director filter`, () => actions.toggleDirector(director)));
+    state.sourceLists.forEach((url) => {
+      const label = sourceListLabel(url, sources());
+      appendFacetChip(elements.mobileFilterActiveFilters, `List: ${label}`, `Remove ${label} source list filter`, () => actions.toggleSourceList(url));
+    });
+    if (state.country) appendFacetChip(elements.mobileFilterActiveFilters, `Country: ${state.country}`, 'Remove production country filter', () => actions.setCountry(''));
+    if (state.language) appendFacetChip(elements.mobileFilterActiveFilters, `Language: ${actions.languageLabel(state.language)}`, 'Remove original language filter', () => actions.setLanguage(''));
+    if (state.decade !== '') appendFacetChip(elements.mobileFilterActiveFilters, `${state.decade}s`, 'Remove decade filter', () => actions.setDecade(''));
+    if (state.runtime) {
+      const label = state.runtime === 'under-90' ? 'Under 90 min' : state.runtime === '90-120' ? '90–120 min' : 'Over 120 min';
+      appendFacetChip(elements.mobileFilterActiveFilters, label, `Remove runtime filter: ${label}`, () => actions.setRuntime(''));
     }
   }
 

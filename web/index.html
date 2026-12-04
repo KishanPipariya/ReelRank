@@ -140,6 +140,19 @@
                     <span class="catalogue-tools-short-label" aria-hidden="true">Refine</span>
                     <span id="catalog-filter-count" class="catalog-filter-count" hidden></span>
                   </summary>
+                  <dialog id="catalog-filter-dialog" class="catalog-filter-dialog" aria-labelledby="catalog-filter-dialog-title">
+                    <header class="catalog-filter-dialog-header">
+                      <div class="catalog-filter-dialog-heading">
+                        <h2 id="catalog-filter-dialog-title">Filters</h2>
+                        <p id="mobile-filter-active-count" role="status">No filters selected</p>
+                      </div>
+                      <div class="catalog-filter-dialog-header-actions">
+                        <button id="mobile-filter-clear" type="button" class="catalog-filter-dialog-clear" disabled>Clear filters</button>
+                        <button id="mobile-filter-close" type="button" class="catalog-filter-dialog-close" aria-label="Close filters">Close</button>
+                      </div>
+                    </header>
+                    <div class="mobile-filter-dialog-body">
+                      <div id="mobile-filter-active-filters" class="mobile-filter-active-filters" aria-label="Selected filters" hidden></div>
                   <div class="catalog-filters-panel">
                     <p id="filter-count-status" class="filter-count-status" role="status" hidden></p>
                     <p id="metadata-filter-scope" class="metadata-filter-scope"></p>
@@ -260,6 +273,11 @@
                       </div>
                     </details>
                   </div>
+                    </div>
+                    <footer class="catalog-filter-dialog-footer">
+                      <button id="mobile-filter-show-results" type="button" aria-live="polite" aria-atomic="true">Show films</button>
+                    </footer>
+                  </dialog>
                 </details>
                 <details id="catalogue-tools" class="catalogue-tools-disclosure">
                   <summary class="catalog-filters-toggle" aria-label="Catalogue tools">

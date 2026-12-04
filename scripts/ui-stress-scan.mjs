@@ -125,6 +125,49 @@ async function checkMobilePolish(page, width) {
   } else {
     assert.notEqual(rail.overflowX, 'auto', `${width}px: wider layouts keep the grid`);
   }
+
+  const filterTrigger = page.locator('#catalog-filters > summary');
+  const filterDialog = page.locator('#catalog-filter-dialog');
+  await filterTrigger.click();
+  if (width <= 700) {
+    await filterDialog.waitFor({ state: 'visible' });
+    assert.equal(await filterDialog.evaluate((element) => element.matches(':modal')), true, `${width}px: filters use a native modal dialog`);
+    assert.equal(await page.locator('#mobile-filter-close').isVisible(), true, `${width}px: sheet has a visible Close action`);
+    assert.equal(await page.locator('#mobile-filter-show-results').isEnabled(), true, `${width}px: results action stays enabled`);
+    const decade = page.locator('#decade-options [data-decade]:not([data-decade=""]):visible').first();
+    await decade.click();
+    await page.waitForFunction(() => document.querySelector('#mobile-filter-show-results').dataset.countPending === 'false');
+    assert.notEqual(await page.locator('#mobile-filter-active-count').textContent(), 'No filters selected');
+    assert.match(await page.locator('#mobile-filter-show-results').textContent(), /^Show \d+ films?$/);
+    await page.locator('#mobile-filter-clear').click();
+    assert.equal(await page.locator('#mobile-filter-active-count').textContent(), 'No filters selected');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'mobile-filter-close');
+    await page.waitForFunction(() => document.querySelector('#mobile-filter-show-results').dataset.countPending === 'false');
+    assert.equal(await page.locator('#mobile-filter-clear').isDisabled(), true);
+    await page.locator('#mobile-filter-show-results').click();
+    await filterDialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('#catalog-filters > summary')), true);
+
+    await filterTrigger.click();
+    await filterDialog.waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await filterDialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('#catalog-filters > summary')), true);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await filterTrigger.click();
+    await page.waitForFunction(() => document.querySelector('#catalog-filters').open);
+    await page.setViewportSize({ width, height: 900 });
+    await filterDialog.waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.querySelector('#mobile-filter-show-results').dataset.countPending === 'false');
+    assert.match(await page.locator('#mobile-filter-show-results').textContent(), /^Show \d+ films?$/);
+    await page.locator('#mobile-filter-close').click();
+    await filterDialog.waitFor({ state: 'hidden' });
+  } else {
+    assert.equal(await page.locator('#catalog-filters').evaluate((element) => element.open), true, `${width}px: desktop keeps the disclosure panel`);
+    assert.equal(await filterDialog.evaluate((element) => element.open), false, `${width}px: desktop does not open the mobile dialog`);
+    await filterTrigger.click();
+  }
 }
 
 try {

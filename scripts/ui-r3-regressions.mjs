@@ -72,14 +72,14 @@ export async function checkR3Regressions({ openFixture, baseUrl, fixture, output
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => document.querySelector('#matching-films-count').textContent === 'Showing 0 of 0 films');
         assert.equal(page.url(), selectedUrl);
-        const chip = page.locator('.active-genre-chip');
+        const chip = page.locator('#active-view-tools .active-genre-chip');
         assert.equal(await chip.count(), 1);
         if (width === 320 && field === 'sourceLists') await chip.screenshot({ path: `${outputDirectory}/r3-persisted-source.png`, animations: 'disabled' });
         await chip.click();
         await page.waitForFunction(() => document.querySelector('#matching-films-count').textContent === 'Showing 8 of 8 films');
         await page.goBack();
         await page.waitForFunction(() => document.querySelector('#matching-films-count').textContent === 'Showing 0 of 0 films');
-        assert.equal(await page.locator('.active-genre-chip').count(), 1);
+        assert.equal(await page.locator('#active-view-tools .active-genre-chip').count(), 1);
         assert.deepEqual(errors, []);
         measurements.push({ width, staleFacet: field, reloadPreserves: true, removable: true, backPreserves: true });
       } finally { await context.close(); }

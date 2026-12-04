@@ -165,6 +165,48 @@ function unlockModalScroll(dialog) {
   window.scrollTo(0, lockedPageScrollY);
 }
 
+function setMobileFilterCountPending() {
+  mobileFilterShowResultsButton.textContent = 'Show films';
+  mobileFilterShowResultsButton.setAttribute('aria-label', 'Show films and close filters. The result count is updating.');
+  mobileFilterShowResultsButton.dataset.countPending = 'true';
+}
+
+function setMobileFilterResultCount(count, requestId) {
+  if (requestId !== catalogueRenderRequest) return;
+  const formattedCount = count.toLocaleString();
+  mobileFilterShowResultsButton.textContent = `Show ${formattedCount} ${count === 1 ? 'film' : 'films'}`;
+  mobileFilterShowResultsButton.setAttribute('aria-label', `Show ${formattedCount} matching ${count === 1 ? 'film' : 'films'} and close filters`);
+  mobileFilterShowResultsButton.dataset.countPending = 'false';
+}
+
+function closeMobileFilterDialog({ restoreFocus = true } = {}) {
+  if (catalogFilterDialog.open) catalogFilterDialog.close();
+  if (catalogFilters.open) catalogFilters.open = false;
+  if (restoreFocus) catalogFiltersTrigger.focus({ preventScroll: true });
+}
+
+function openMobileFilterDialog() {
+  if (!mobileFilterLayout.matches || catalogFilterDialog.open) return;
+  catalogFilterDialog.showModal();
+  lockModalScroll(catalogFilterDialog);
+  setMobileFilterCountPending();
+  mobileFilterCloseButton.focus({ preventScroll: true });
+}
+
+function syncCatalogFilterDialogLayout() {
+  if (mobileFilterLayout.matches) {
+    if (catalogFiltersPanel.parentElement !== mobileFilterDialogBody) mobileFilterDialogBody.append(catalogFiltersPanel);
+    if (catalogFilters.open) {
+      const wasDialogOpen = catalogFilterDialog.open;
+      openMobileFilterDialog();
+      if (!wasDialogOpen) void render({ sortGenresOnOpen: true });
+    }
+    return;
+  }
+  if (catalogFilterDialog.open) closeMobileFilterDialog();
+  if (catalogFiltersPanel.parentElement !== catalogFilters) catalogFilters.insertBefore(catalogFiltersPanel, catalogFilterDialog);
+}
+
 function registerBackdropDismiss(dialog) {
   let outsidePointerId = null;
   const clearTrackedPointer = (pointerId, releaseCapture = false) => {
@@ -238,6 +280,15 @@ const closeSourceListsButton = document.querySelector('#close-source-lists');
 const selectedGenres = document.querySelector('#selected-genres');
 const catalogFilters = document.querySelector('#catalog-filters');
 const catalogFiltersTrigger = document.querySelector('#catalog-filters > summary');
+const catalogFilterDialog = document.querySelector('#catalog-filter-dialog');
+const mobileFilterDialogBody = document.querySelector('.mobile-filter-dialog-body');
+const catalogFiltersPanel = document.querySelector('.catalog-filters-panel');
+const mobileFilterCloseButton = document.querySelector('#mobile-filter-close');
+const mobileFilterClearButton = document.querySelector('#mobile-filter-clear');
+const mobileFilterShowResultsButton = document.querySelector('#mobile-filter-show-results');
+const mobileFilterActiveCount = document.querySelector('#mobile-filter-active-count');
+const mobileFilterActiveFilters = document.querySelector('#mobile-filter-active-filters');
+const mobileFilterLayout = window.matchMedia('(max-width: 700px)');
 const filterCountStatus = document.querySelector('#filter-count-status');
 const activeViewTools = document.querySelector('#active-view-tools');
 const activeGenreFilters = document.querySelector('#active-genre-filters');
@@ -361,6 +412,23 @@ let snapshotFilmRestorePending = false;
 let searchRenderTimer = 0;
 let devFixtureRankedFilmCount = 0;
 const largeCatalogueThreshold = 5000;
+
+catalogFilterDialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeMobileFilterDialog();
+});
+catalogFilterDialog.addEventListener('close', () => {
+  unlockModalScroll(catalogFilterDialog);
+  if (catalogFilters.open) catalogFilters.open = false;
+});
+catalogFilterDialog.addEventListener('click', (event) => {
+  if (event.target === catalogFilterDialog) closeMobileFilterDialog();
+});
+mobileFilterCloseButton.addEventListener('click', () => closeMobileFilterDialog());
+mobileFilterShowResultsButton.addEventListener('click', () => closeMobileFilterDialog());
+mobileFilterClearButton.addEventListener('click', () => resetCatalogView());
+syncCatalogFilterDialogLayout();
+mobileFilterLayout.addEventListener('change', syncCatalogFilterDialogLayout);
 
 function yieldToBrowser() {
   if (typeof globalThis.scheduler?.yield === 'function') return globalThis.scheduler.yield();
@@ -547,6 +615,7 @@ const filterControls = createFilterControls({
     posterDisplayButton, ledgerDisplayButton,
     decadeOptions, runtimeOptions, genreOptions, genreFilterSummary, clearGenresButton, selectedGenres,
     sourceListOptions, sourceListFilterSummary, catalogFilterCount, clearSourceListsButton, selectedSourceLists,
+    mobileFilterActiveFilters, mobileFilterActiveCount, mobileFilterClearButton, mobileFilterCloseButton,
     activeViewTools, activeGenreFilters, activeDirectorFilters, activeSourceListFilters, searchInput,
   },
   actions: {
@@ -1883,6 +1952,7 @@ document.querySelectorAll('.more-filter-group').forEach((group) => {
 
 async function render({ sortGenresOnOpen = false, appendResults = false } = {}) {
   const requestId = ++catalogueRenderRequest;
+  if (catalogFilterDialog.open) setMobileFilterCountPending();
   updateProgrammeShare();
   const query = searchInput.value.trim().toLocaleLowerCase();
   document.querySelector('#collection').classList.toggle('has-search-query', Boolean(query));
@@ -1947,6 +2017,7 @@ async function render({ sortGenresOnOpen = false, appendResults = false } = {}) 
     }
   }
   currentMatchingFilms = matching;
+  setMobileFilterResultCount(matching.length, requestId);
   if (!query) {
     searchPreviewFilm = null;
     lastSearchPreview = null;
@@ -2045,8 +2116,12 @@ async function render({ sortGenresOnOpen = false, appendResults = false } = {}) 
 
 catalogFilters.addEventListener('toggle', () => {
   if (catalogFilters.open) {
+    openMobileFilterDialog();
     void render({ sortGenresOnOpen: true });
-  } else setFilterCountsUpdating(false);
+  } else {
+    if (catalogFilterDialog.open) catalogFilterDialog.close();
+    setFilterCountsUpdating(false);
+  }
 });
 
 genreFilter.addEventListener('toggle', () => {
@@ -2396,13 +2471,16 @@ clearQueryButton.addEventListener('click', clearQuery);
 emptyClearQuery.addEventListener('click', clearQuery);
 function resetCatalogView({ clearQueryText = false } = {}) {
   window.clearTimeout(searchUrlTimer);
+  genreSearchInput.value = '';
+  sourceListSearch.value = '';
+  setCountryIndexExpanded(false);
+  setLanguageIndexExpanded(false);
+  setDecadeIndexExpanded(false);
+  updateSourceListOptionVisibility();
+  updateGenreOptionVisibility();
   if (clearQueryText) {
     state.searchEditing = false;
     searchInput.value = '';
-    genreSearchInput.value = '';
-    sourceListSearch.value = '';
-    updateSourceListOptionVisibility();
-    updateGenreOptionVisibility();
     if (state.sort === 'relevance') state.sort = 'rank';
   }
   state.filter = 'all';
@@ -2414,7 +2492,8 @@ function resetCatalogView({ clearQueryText = false } = {}) {
   state.decade = '';
   state.runtime = '';
   commitCatalogueChange();
-  searchInput.focus();
+  if (catalogFilterDialog.open) mobileFilterCloseButton.focus({ preventScroll: true });
+  else searchInput.focus();
 }
 emptyClearFilters.addEventListener('click', () => resetCatalogView());
 emptyEditGenres.addEventListener('click', (event) => {
@@ -2591,6 +2670,11 @@ catalogueToolsDisclosure.addEventListener('toggle', () => {
 });
 document.addEventListener('keydown', (event) => {
   if (filmDetailDialog.open || posterViewerDialog.open) return;
+  if (event.key === 'Escape' && catalogFilterDialog.open) {
+    event.preventDefault();
+    closeMobileFilterDialog();
+    return;
+  }
   if (event.key === 'Escape' && document.activeElement === searchInput) {
     window.clearTimeout(searchUrlTimer);
     if (!state.searchEditing && !searchInput.value.trim()) {
