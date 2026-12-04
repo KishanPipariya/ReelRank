@@ -91,9 +91,46 @@ async function checkWorstCase(page, name) {
   await page.locator('#poster-display-button').click();
 }
 
+async function checkMobilePolish(page, width) {
+  const isMobileLayout = width <= 700;
+  assert.equal(
+    await page.locator('#hero-catalogue-notes').evaluate((element) => element.open),
+    !isMobileLayout,
+    `${width}px: catalogue notes match the responsive layout`,
+  );
+  assert.equal(
+    await page.locator('.hero-browse-link').isVisible(),
+    isMobileLayout,
+    `${width}px: Browse films visibility matches the responsive layout`,
+  );
+  assert.equal(
+    await page.locator('.hero-browse-link').getAttribute('href'),
+    '#collection-controls',
+    `${width}px: Browse films targets catalogue search`,
+  );
+
+  const grid = page.locator('#top-billed-grid');
+  const rail = await grid.evaluate((element) => ({
+    overflowX: getComputedStyle(element).overflowX,
+    scrollSnapType: getComputedStyle(element).scrollSnapType,
+    touchAction: getComputedStyle(element).touchAction,
+    scrollWidth: element.scrollWidth,
+    clientWidth: element.clientWidth,
+  }));
+  if (width <= 430) {
+    assert.equal(rail.overflowX, 'auto', `${width}px: top-billed cards scroll horizontally`);
+    assert.match(rail.scrollSnapType, /x\s+mandatory/, `${width}px: top-billed cards snap into place`);
+    assert.equal(rail.touchAction, 'auto', `${width}px: browser keeps native touch scrolling`);
+    assert.ok(rail.scrollWidth > rail.clientWidth, `${width}px: next card peeks into the rail`);
+  } else {
+    assert.notEqual(rail.overflowX, 'auto', `${width}px: wider layouts keep the grid`);
+  }
+}
+
 try {
   for (const profile of [
-    { name: '320', width: 320 }, { name: '1440', width: 1440 }, { name: '2560', width: 2560 },
+    { name: '320', width: 320 }, { name: '390', width: 390 }, { name: '430', width: 430 },
+    { name: '1440', width: 1440 }, { name: '2560', width: 2560 },
     { name: '200-reflow', width: 720 }, { name: 'dark-320', width: 320, colorScheme: 'dark' },
     { name: 'text-200', width: 320, suffix: '&text=200' }, { name: 'rtl-320', width: 320, suffix: '&dir=rtl' },
   ]) {
@@ -109,7 +146,10 @@ try {
       }
       assert.equal(await control.getAttribute('aria-pressed'), 'true');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${profile.name}/${mode}: page fits`);
-      if (mode === 'worst') await checkWorstCase(page, profile.name);
+      if (mode === 'worst') {
+        await checkWorstCase(page, profile.name);
+        if (profile.width <= 700 || profile.width === 1440) await checkMobilePolish(page, profile.width);
+      }
       if (mode === 'empty') assert.match(await page.locator('#status-message-copy').textContent(), /No films are available/);
       if (mode === 'one') {
         assert.equal(await page.locator('#film-total-label').textContent(), 'film found');

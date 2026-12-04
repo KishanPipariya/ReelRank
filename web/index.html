@@ -49,7 +49,7 @@
           <button type="button" data-dev-data="worst">Worst case</button>
           <button type="button" data-dev-data="empty">Empty</button>
           <button type="button" data-dev-data="one">One</button>
-          <button type="button" data-dev-data="100000">100,000 rows</button>
+          <button type="button" data-dev-data="100000" dir="ltr">100,000 rows</button>
         </div>
       </nav>
 
@@ -58,22 +58,26 @@
           <div class="hero-copy">
             <h1 id="hero-title" dir="auto">The films that keep showing up.</h1>
             <p class="hero-description" dir="auto">A signal from the public Letterboxd lists you like. Films rise as they appear across more lists.</p>
-            <a class="hero-story-link" dir="auto" href="https://kishan.pipaliya.com/2026/10/06/a-custom-recommendation-system-for-letterboxd/" target="_blank" rel="noreferrer" aria-label="Read how the ranking algorithm works and where it came from, opens in a new tab">How the ranking works ↗</a>
-            <div class="hero-meta">
-              <span class="snapshot-label">Catalogue edition</span>
-              <span class="meta-separator" aria-hidden="true">·</span>
-              <span id="refreshed-label">Loading update time…</span>
-            </div>
+            <a class="hero-browse-link" href="#collection-controls">Browse films</a>
             <p id="edition-stale-notice" class="edition-stale-notice" role="status" aria-live="polite" aria-atomic="true" hidden>
               <strong class="edition-stale-label">Older catalogue snapshot</strong>
               <span><span id="edition-stale-age"></span> Browsing and filters still work with this saved catalogue; recent changes may not be included.</span>
             </p>
-            <div id="edition-colophon" class="edition-colophon" aria-label="Catalogue notes">
-              <span class="edition-colophon-heading">Most common</span>
-              <strong id="edition-leading-decade"></strong>
-              <span class="edition-colophon-separator" aria-hidden="true">·</span>
-              <strong id="edition-leading-country"></strong>
-            </div>
+            <details id="hero-catalogue-notes" class="hero-catalogue-notes" open>
+              <summary>Catalogue notes</summary>
+              <a class="hero-story-link" dir="auto" href="https://kishan.pipaliya.com/2026/10/06/a-custom-recommendation-system-for-letterboxd/" target="_blank" rel="noreferrer" aria-label="Read how the ranking algorithm works and where it came from, opens in a new tab">How the ranking works ↗</a>
+              <div class="hero-meta">
+                <span class="snapshot-label">Catalogue edition</span>
+                <span class="meta-separator" aria-hidden="true">·</span>
+                <span id="refreshed-label">Loading update time…</span>
+              </div>
+              <div id="edition-colophon" class="edition-colophon" aria-label="Catalogue notes">
+                <span class="edition-colophon-heading">Most common</span>
+                <strong id="edition-leading-decade"></strong>
+                <span class="edition-colophon-separator" aria-hidden="true">·</span>
+                <strong id="edition-leading-country"></strong>
+              </div>
+            </details>
           </div>
           <div class="hero-stamp" aria-hidden="true">
             <span class="stamp-top">A personal</span>

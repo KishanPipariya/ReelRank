@@ -5,14 +5,14 @@ import { graphemePrefix } from '../web/display-text.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { bestRelevanceFilm, bestRelevanceFilmInChunks, buildSearchText, compareFilms, compareRelevance, filmDecade, matchesFilm, relevanceScore, sortFilmsByRelevanceInChunks, sortFilmsInChunks } from '../web/catalog.js';
+import { bestRelevanceFilm, bestRelevanceFilmInChunks, buildSearchText, compareFilms, compareRelevance, filmDecade, filmYearFor, filmYearNumberFor, matchesFilm, relevanceScore, sortFilmsByRelevanceInChunks, sortFilmsInChunks } from '../web/catalog.js';
 import { snapshotLoadErrorMessage, validateSnapshot } from '../web/snapshot.js';
 import { parseUrlState, urlForState } from '../web/url-state.js';
 import { maxSearchLength, normalizeViewFacets, truncateSearch } from '../web/url-state.js';
 import { runtimeLabelFor } from '../web/runtime-label.js';
 import { duplicateFilmographyLabels } from '../web/director-filmography.js';
 import { filmYearDetailsFor } from '../web/film-views.js';
-import { sourceListLabelForUrl, sourceListLabelsForUrls } from '../web/source-list-label.js';
+import { normalizePercentEncoding, sourceListLabelForUrl, sourceListLabelsForUrls } from '../web/source-list-label.js';
 import { canonicalLanguageCode, languageLabel } from '../web/language-label.js';
 import { countLanguages } from '../web/facet-counts.js';
 import { createLocalPreferences, parsePresetImport } from '../web/local-preferences.js';
@@ -195,15 +195,30 @@ test('worst-case fixtures keep counts coherent and clear inherited optional TMDB
 
 test('100,000-row stress data is built in chunks with coherent counts', async () => {
   const rankingRows = fixture.films.map((film, index) => index === 0
-    ? { ...film, _sourceListUrls: ['https://www.letterboxd.com/test/list/old-links/?source=ranking'] }
+    ? { ...film, _sourceListUrls: [
+      'https://www.letterboxd.com/test/list/old-links/?source=ranking',
+      'https://www.letterboxd.com/test/list/%C3%89t%C3%A9-au-cin%C3%A9ma/?source=ranking',
+      'https://letterboxd.com/test/list/%c3%89t%c3%a9-au-cin%c3%a9ma/',
+      'https://letterboxd.com/test/list/first-contact/',
+      'https://letterboxd.com/test/list/first%2Dcontact/',
+    ] }
     : film);
   const stress = await snapshotForDevModeInChunks(fixture, '100000', rankingRows);
   assert.equal(stress.films.length, 100000);
   assert.equal(stress.films[0].title, fixture.films[0].title);
+  assert.equal(stress.films[0].list_ids.length, 3);
+  assert.equal(stress.source_lists.length, 3);
+  assert.equal(stress.source_lists[0], 'https://letterboxd.com/test/list/old-links/');
+  assert.equal(stress.source_lists[1], 'https://letterboxd.com/test/list/%C3%89t%C3%A9-au-cin%C3%A9ma/');
+  assert.equal(stress.source_lists[2], 'https://letterboxd.com/test/list/first-contact/');
   assert.equal(stress.films.at(-1).title, 'Stress case film 100000');
   assert.equal(stress.unwatched_count, stress.films.filter((film) => !film.watched).length);
   assert.equal(stress.displayed_unwatched_count, stress.unwatched_count);
-  assert.deepEqual(stress.films[0]._sourceListUrls, ['https://letterboxd.com/test/list/old-links/']);
+  assert.deepEqual(stress.films[0]._sourceListUrls, [
+    'https://letterboxd.com/test/list/old-links/',
+    'https://letterboxd.com/test/list/%C3%89t%C3%A9-au-cin%C3%A9ma/',
+    'https://letterboxd.com/test/list/first-contact/',
+  ]);
   assert.ok(stress.source_lists.includes('https://letterboxd.com/test/list/old-links/'));
   const fallbackStress = await snapshotForDevModeInChunks(fixture, '100000');
   assert.ok(fallbackStress.films.every((film) => film.liked_in <= fallbackStress.list_count));
@@ -355,6 +370,33 @@ test('source-list labels use path segments, decode slugs, and distinguish owners
   assert.equal(labels.get(fromOtherAccount), 'Festival Favorites · @cinephile');
   assert.equal(labels.get(encoded), 'Été Au Cinéma');
   assert.equal(sourceListLabelForUrl(fromListAccount), 'Festival Favorites');
+  const upperEscapes = 'https://letterboxd.com/cineaste/list/%C3%89t%C3%A9-au-cin%C3%A9ma/';
+  const lowerEscapes = 'https://letterboxd.com/cineaste/list/%c3%89t%c3%a9-au-cin%c3%a9ma/';
+  assert.equal(normalizePercentEncoding(upperEscapes), normalizePercentEncoding(lowerEscapes));
+  assert.equal(normalizePercentEncoding('https://letterboxd.com/fixture/list/first%2Dcontact/'), 'https://letterboxd.com/fixture/list/first-contact/');
+  assert.equal(normalizePercentEncoding('https://letterboxd.com/fixture/list/first%2fcontact/'), 'https://letterboxd.com/fixture/list/first%2Fcontact/');
+});
+
+test('release year fallback is shared by display labels, decade filters, and chronological sorting', () => {
+  const archive = { title: 'Archive compilation', year: '', letterboxd_year: '1926' };
+  const modern = { title: 'Modern film', year: '2001', letterboxd_year: '2001' };
+  assert.equal(filmYearFor(archive), '1926');
+  assert.equal(filmYearNumberFor(archive), 1926);
+  assert.equal(filmDecade(archive), 1920);
+  assert.equal(matchesFilm(archive, { decade: 1920 }), true);
+  assert.equal(matchesFilm(archive, { query: 'Archive compilation 1926' }), true);
+  assert.deepEqual([modern, archive].sort((left, right) => compareFilms(left, right, 'year-oldest', new Map())), [archive, modern]);
+  const malformedPrimary = { title: 'Future typo', year: '12024', letterboxd_year: '1924' };
+  const schemaBoundary = { title: 'Boundary typo', year: '2026FestivalthéâtreInternationalRestorationPremiereArchiveMaster', letterboxd_year: '1926' };
+  assert.equal(filmYearFor(malformedPrimary), '1924');
+  assert.equal(filmYearNumberFor(malformedPrimary), 1924);
+  assert.equal(filmDecade(malformedPrimary), 1920);
+  assert.equal(parseUrlState('?decade=12020').decade, '');
+  assert.equal(buildSearchText(malformedPrimary).includes('12024'), false);
+  assert.equal(matchesFilm(malformedPrimary, { query: '12024' }), false);
+  assert.deepEqual(filmYearDetailsFor(malformedPrimary), { primary: 'Letterboxd 1924', letterboxd: '' });
+  assert.equal(filmYearFor(schemaBoundary), '1926');
+  assert.equal(filmYearNumberFor(schemaBoundary), 1926);
 });
 
 test('film detail year labels identify differing TMDB and Letterboxd years', () => {
@@ -362,7 +404,7 @@ test('film detail year labels identify differing TMDB and Letterboxd years', () 
     primary: 'TMDB 1990', letterboxd: '1971',
   });
   assert.deepEqual(filmYearDetailsFor({ year: '1976 (restoration metadata)', letterboxd_year: '1976' }), {
-    primary: '1976 (restoration metadata)', letterboxd: '',
+    primary: 'Letterboxd 1976', letterboxd: '',
   });
   assert.deepEqual(filmYearDetailsFor({ year: '1969', letterboxd_year: '1969' }), {
     primary: '1969', letterboxd: '',
@@ -377,8 +419,8 @@ test('film detail year labels identify differing TMDB and Letterboxd years', () 
     year: '2026FestivalthéâtreInternationalRestorationPremiereArchiveMaster',
     letterboxd_year: '1926',
   }), {
-    primary: 'TMDB 2026FestivalthéâtreInternationalRestorationPremiereArchiveMaster',
-    letterboxd: '1926',
+    primary: 'Letterboxd 1926',
+    letterboxd: '',
   });
   assert.deepEqual(sourceListLabelsForUrls([
     'https://letterboxd.com/one/list/festival-favorites/',
@@ -407,6 +449,28 @@ test('catalog search folds Latin accents and punctuation and matches words in an
   assert.equal(matchesFilm(kurosawa, { query: 'kurosawa 1954' }), true);
   const japanese = { title: 'となりのトトロ', year: '1988', overview: '', genres: [], directors: [] };
   assert.equal(matchesFilm(japanese, { query: 'となりのトトロ' }), true);
+});
+
+test('Arabic search ignores optional vowel marks but gives exact spelling the stronger match', () => {
+  const arabic = { title: 'An archive film', original_title: 'هٰذا الفيلم' };
+  assert.equal(matchesFilm(arabic, { query: 'هذا الفيلم' }), true);
+  assert.equal(matchesFilm(arabic, { query: 'هٰذا الفيلم' }), true);
+  assert.equal(relevanceScore(arabic, 'هٰذا الفيلم'), 0);
+  assert.equal(relevanceScore(arabic, 'هذا الفيلم'), 1);
+  const identityBearingMarks = { title: 'أمل', original_title: 'آمال' };
+  assert.equal(matchesFilm(identityBearingMarks, { query: 'امل' }), false);
+  assert.equal(matchesFilm(identityBearingMarks, { query: 'امال' }), false);
+  assert.equal(relevanceScore(arabic, 'هٰذا الفيلمࣰ'), 1);
+  const markedSameYear = { title: 'هٰذا الفيلم', year: '1950' };
+  const plainSameYear = { title: 'هذا الفيلم', year: '1950' };
+  assert.equal(relevanceScore(markedSameYear, 'هذا الفيلم 1950'), 1);
+  assert.equal(relevanceScore(plainSameYear, 'هذا الفيلم 1950'), 0);
+  assert.equal(relevanceScore(markedSameYear, 'هٰذا  الفيلم (1950)'), 0);
+  assert.equal(relevanceScore(plainSameYear, 'هذا الفيلم １９５０'), 0);
+  assert.equal(relevanceScore(plainSameYear, 'هذا الفيلم ١٩٥٠'), 0);
+  assert.equal(relevanceScore({ title: '名2003号', year: '2024' }, '名2003号 2024'), 0);
+  assert.equal(relevanceScore({ title: 'الفيلم2003', year: '2024' }, 'الفيلم2003 2024'), 0);
+  assert.equal(relevanceScore({ title: 'Arrival', year: '2016' }, 'Arrival 2016\uFE0F'), 0);
 });
 
 test('snapshots require compact source list IDs', () => {
@@ -551,6 +615,7 @@ test('catalog sorting uses stable rank as its tie breaker and puts unknown years
   const ranks = new Map([[first, 0], [second, 1], [unknown, 2]]);
   assert.deepEqual([first, second].sort((a, b) => compareFilms(a, b, 'year-newest', ranks)), [first, second]);
   assert.deepEqual([unknown, second].sort((a, b) => compareFilms(a, b, 'year-newest', ranks)), [second, unknown]);
+  assert.deepEqual([unknown, second].sort((a, b) => compareFilms(a, b, 'year-oldest', ranks)), [second, unknown]);
   assert.deepEqual([first, second].sort((a, b) => compareFilms(a, b, 'title', ranks)), [second, first]);
 });
 

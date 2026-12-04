@@ -1,25 +1,51 @@
 import { canonicalLanguageCode } from './language-label.js';
 
+const OPTIONAL_ARABIC_MARKS = /[\u0610-\u061A\u064B-\u0652\u0656-\u065E\u0670\u06D6-\u06ED\u08D3-\u08FF]/u;
+
+function normalizeArabicDigits(value) {
+  return String(value || '').replace(/[\u0660-\u0669\u06F0-\u06F9]/gu, (digit) => {
+    const codePoint = digit.codePointAt(0);
+    const zero = codePoint >= 0x06F0 ? 0x06F0 : 0x0660;
+    return String(codePoint - zero);
+  });
+}
+
+function supportedYear(value) {
+  const year = String(value || '').trim();
+  return /^\d{4}$/.test(year) && Number(year) >= 1000 ? year : '';
+}
+
 export function filmDecade(film) {
-  const year = Number.parseInt(film.year, 10);
-  return Number.isFinite(year) && year >= 1000 ? Math.floor(year / 10) * 10 : null;
+  const year = filmYearNumberFor(film);
+  return year !== null && year >= 1000 ? Math.floor(year / 10) * 10 : null;
+}
+
+export function filmYearFor(film) {
+  return supportedYear(film?.year) || supportedYear(film?.letterboxd_year);
+}
+
+export function filmYearNumberFor(film) {
+  const year = filmYearFor(film);
+  return year ? Number(year) : null;
 }
 
 export function buildSearchText(film, sourceListLabels = []) {
+  const releaseYears = [supportedYear(film.year), supportedYear(film.letterboxd_year)].filter(Boolean);
   return [
-    film.title, film.letterboxd_title, film.year, film.letterboxd_year, film.original_title,
+    film.title, film.letterboxd_title, ...releaseYears, film.original_title,
     ...(Array.isArray(film.genres) ? film.genres : []),
     ...(Array.isArray(film.directors) ? film.directors : []),
     ...sourceListLabels,
   ].filter(Boolean).join(' ').toLocaleLowerCase();
 }
 
-export function normalizeSearchText(value) {
-  return String(value || '').normalize('NFKD')
+export function normalizeSearchText(value, { preserveArabicMarks = false } = {}) {
+  return normalizeArabicDigits(String(value || '').normalize('NFKD'))
     .replace(/\p{Variation_Selector}/gu, '')
     .replace(/[#*0-9]\u20E3/gu, ' ')
     .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
     .replace(/(\p{Script=Greek})(\p{M}+)/gu, (_, letter, marks) => `${letter}${[...marks].filter((mark) => mark === '\u0308' || mark === '\u0344').join('')}`)
+    .replace(/(\p{Script=Arabic})(\p{M}+)/gu, (_, letter, marks) => `${letter}${[...marks].filter((mark) => preserveArabicMarks || !OPTIONAL_ARABIC_MARKS.test(mark)).join('')}`)
     .replace(/[Đđ]/g, (letter) => letter === 'Đ' ? 'D' : 'd')
     .toLocaleLowerCase().replace(/ς/g, 'σ').replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').trim().replace(/\s+/g, ' ').normalize('NFC');
 }
@@ -150,10 +176,10 @@ export function compareFilms(left, right, sort, rankByFilm) {
   const rightRank = rankByFilm.get(right) ?? 0;
   if (sort === 'title') return compareAlphabeticallyIgnoringThe(left.title, right.title) || leftRank - rightRank;
   if (sort === 'year-newest' || sort === 'year-oldest') {
-    const leftYear = Number.parseInt(left.year, 10);
-    const rightYear = Number.parseInt(right.year, 10);
-    const leftHasYear = Number.isFinite(leftYear);
-    const rightHasYear = Number.isFinite(rightYear);
+    const leftYear = filmYearNumberFor(left);
+    const rightYear = filmYearNumberFor(right);
+    const leftHasYear = leftYear !== null;
+    const rightHasYear = rightYear !== null;
     if (leftHasYear !== rightHasYear) return leftHasYear ? -1 : 1;
     const difference = sort === 'year-newest' ? rightYear - leftYear : leftYear - rightYear;
     return difference || leftRank - rightRank;
@@ -163,26 +189,44 @@ export function compareFilms(left, right, sort, rankByFilm) {
 
 function relevanceContext(query) {
   const normalizedQuery = normalizeSearchText(query);
-  return { normalizedQuery, terms: normalizedQuery ? normalizedQuery.split(' ') : [], literal: normalizedQuery ? '' : literalSearchText(query) };
+  return { normalizedQuery, terms: normalizedQuery ? normalizedQuery.split(' ') : [], literal: normalizedQuery ? '' : literalSearchText(query), rawQuery: String(query || '') };
 }
 
-function relevanceScoreForContext(film, { normalizedQuery, terms, literal }) {
+function titleRelevanceScore(titleValues, normalizedTitles, query) {
+  const exactQuery = normalizeSearchText(query, { preserveArabicMarks: true });
+  if (titleValues.some((value) => normalizeSearchText(value, { preserveArabicMarks: true }) === exactQuery)) return 0;
+  const normalizedQuery = normalizeSearchText(query);
+  if (!normalizedTitles.includes(normalizedQuery)) return null;
+  return 1;
+}
+
+function relevanceScoreForContext(film, { normalizedQuery, terms, literal, rawQuery }) {
   if (!normalizedQuery) {
     if (!literal) return 99;
     const titles = [film.title, film.letterboxd_title, film.original_title].map(literalSearchText);
     if (titles.includes(literal)) return 0;
     return titles.some((value) => value.includes(literal)) ? 1 : 3;
   }
-  const title = normalizeSearchText(film.title);
-  const letterboxdTitle = normalizeSearchText(film.letterboxd_title);
-  const originalTitle = normalizeSearchText(film.original_title);
+  const titleValues = [film.title, film.letterboxd_title, film.original_title].map((value) => String(value || ''));
+  const normalizedTitles = titleValues.map(normalizeSearchText);
+  const title = normalizedTitles[0] || '';
+  const letterboxdTitle = normalizedTitles[1] || '';
+  const originalTitle = normalizedTitles[2] || '';
   const directors = (Array.isArray(film.directors) ? film.directors : []).map(normalizeSearchText);
-  if ([title, letterboxdTitle, originalTitle].includes(normalizedQuery)) return 0;
+  const titleScore = titleRelevanceScore(titleValues, normalizedTitles, rawQuery);
+  if (titleScore !== null) return titleScore;
   const withoutYear = terms.filter((term) => !/^\d{4}$/.test(term)).join(' ');
   const yearTerms = terms.filter((term) => /^\d{4}$/.test(term));
-  const knownYears = [film.year, film.letterboxd_year].map((year) => String(year || '').trim()).filter(Boolean);
+  const knownYears = [filmYearFor(film), supportedYear(film.letterboxd_year)].filter(Boolean);
   const yearsMatch = yearTerms.length > 0 && yearTerms.every((term) => knownYears.includes(term));
-  if (yearsMatch && [title, letterboxdTitle, originalTitle].includes(withoutYear)) return 0;
+  if (yearsMatch) {
+    const rawWithoutYear = normalizeSearchText(rawQuery, { preserveArabicMarks: true })
+      .split(' ')
+      .filter((term) => !/^\d{4}$/.test(term))
+      .join(' ');
+    const yearlessTitleScore = titleRelevanceScore(titleValues, normalizedTitles, rawWithoutYear);
+    if (yearlessTitleScore !== null && normalizedTitles.includes(withoutYear)) return yearlessTitleScore;
+  }
   const meaningfulTerms = terms.filter((term) => term.length >= 3);
   if ([title, letterboxdTitle, originalTitle].some((value) => value && withoutYear && value === withoutYear)) return 1;
   if ([title, letterboxdTitle, originalTitle].some((value) => value && meaningfulTerms.some((term) => value.includes(term)))) return 1;

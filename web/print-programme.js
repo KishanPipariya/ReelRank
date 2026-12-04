@@ -1,6 +1,7 @@
 import { sourceListLabel } from './source-list-label.js';
 import { graphemePrefix } from './display-text.js';
 import { runtimeLabelFor } from './runtime-label.js';
+import { filmYearFor } from './catalog.js';
 
 const printConfirmationThreshold = 1000;
 const maxPrintProgrammeFilms = 10000;
@@ -99,7 +100,7 @@ export function createProgrammePrinter(dependencies) {
     let currentYear = null;
     let yearList = null;
     filmsForProgramme.forEach((film) => {
-      const year = film.year?.trim() || 'Year unknown';
+      const year = filmYearFor(film) || 'Year unknown';
       if (year !== currentYear) {
         const chapter = document.createElement('section');
         chapter.className = 'print-year-chapter';

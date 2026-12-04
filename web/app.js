@@ -1,8 +1,8 @@
-import { sourceListLabel, sourceListLabelForUrl, sourceListLabelsForUrls } from './source-list-label.js';
+import { normalizePercentEncoding, sourceListLabel, sourceListLabelForUrl, sourceListLabelsForUrls } from './source-list-label.js';
 import { graphemePrefix } from './display-text.js';
 import { runtimeLabelFor } from './runtime-label.js';
 import { programmeShare, programmeStateOmissions } from './programme-share.js';
-import { bestRelevanceFilmInChunks, buildSearchText, compareAlphabeticallyIgnoringThe, compareFilms as compareCatalogFilms, createCatalogueSelection, filmDecade, matchesFilm, sortFilmsByRelevanceInChunks, sortFilmsInChunks } from './catalog.js';
+import { bestRelevanceFilmInChunks, buildSearchText, compareAlphabeticallyIgnoringThe, compareFilms as compareCatalogFilms, createCatalogueSelection, filmDecade, filmYearFor, matchesFilm, sortFilmsByRelevanceInChunks, sortFilmsInChunks } from './catalog.js';
 import { snapshotLoadErrorMessage, validateSnapshot } from './snapshot.js';
 import { cardFor as createFilmCard, updateFilmCard, setGenreLabel } from './film-components.js';
 import { fitStateUrlBudget, maxSearchLength, parseUrlState, truncateSearch, urlForState } from './url-state.js';
@@ -61,6 +61,12 @@ const topBilledGrid = document.querySelector('#top-billed-grid');
 const statusMessage = document.querySelector('#status-message');
 const statusMessageCopy = document.querySelector('#status-message-copy');
 const topBilledMobileLayout = window.matchMedia('(max-width: 700px)');
+const heroCatalogueNotes = document.querySelector('#hero-catalogue-notes');
+function updateHeroCatalogueNotes() {
+  heroCatalogueNotes.open = !topBilledMobileLayout.matches;
+}
+updateHeroCatalogueNotes();
+topBilledMobileLayout.addEventListener('change', updateHeroCatalogueNotes);
 function placeTopBilledForViewport() {
   const collection = document.querySelector('#collection');
   if (topBilledMobileLayout.matches) {
@@ -943,7 +949,7 @@ function sourceListUrl(value) {
   if (url.hostname === 'www.letterboxd.com') url.hostname = 'letterboxd.com';
   url.search = '';
   url.hash = '';
-  url.pathname = `${url.pathname.replace(/\/+$/, '')}/`;
+  url.pathname = normalizePercentEncoding(`${url.pathname.replace(/\/+$/, '')}/`);
   if (!/^\/[^/]+\/list\/[^/]+\/$/.test(url.pathname)) return '';
   return url.href;
 }
@@ -1692,7 +1698,7 @@ function posterGridItemsFor(shownFilms, { previousYear = null, startIndex = 0 } 
   const items = [];
   const groupByYear = state.sort === 'year-newest' || state.sort === 'year-oldest';
   shownFilms.forEach((film, offset) => {
-    const year = film.year?.trim() || 'Year unknown';
+    const year = filmYearFor(film) || 'Year unknown';
     if (groupByYear && year !== previousYear) {
       const divider = document.createElement('h3');
       divider.className = 'film-year-divider';
@@ -1720,7 +1726,7 @@ function renderCatalogueResults(shown, highlighted, appendResults) {
   if (append) {
     const start = previous.shown.length;
     const next = shown.slice(start);
-    const previousYear = shown[start - 1].year?.trim() || 'Year unknown';
+    const previousYear = filmYearFor(shown[start - 1]) || 'Year unknown';
     if (state.view === 'ledger') {
       const nextRows = filmViews.ledgerRowsFor(next, previousYear);
       filmLedgerRows.append(...nextRows);
@@ -1956,7 +1962,7 @@ async function render({ sortGenresOnOpen = false, appendResults = false } = {}) 
   }
   searchResultPreview.hidden = !searchPreviewFilm;
   if (searchPreviewFilm) {
-    const title = [searchPreviewFilm.title, searchPreviewFilm.year].filter(Boolean).join(' · ');
+    const title = [searchPreviewFilm.title, filmYearFor(searchPreviewFilm)].filter(Boolean).join(' · ');
     searchResultPreviewFilm.textContent = title;
     searchResultPreviewFilm.setAttribute('aria-label', `Open top search match: ${title}`);
     searchResultPreviewCount.textContent = `${matching.length.toLocaleString()} ${matching.length === 1 ? 'match' : 'matches'}`;

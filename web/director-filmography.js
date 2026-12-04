@@ -1,6 +1,7 @@
 import { filmIdentifier, findFilmByIdentifier } from './film-navigation.js';
 import { languageLabel } from './language-label.js';
 import { runtimeLabelFor } from './runtime-label.js';
+import { filmYearFor, filmYearNumberFor } from './catalog.js';
 
 export function duplicateFilmographyLabels(films) {
   const groups = new Map();
@@ -35,7 +36,7 @@ export function duplicateFilmographyLabels(films) {
 }
 
 function summaryFor(films, matchingCount) {
-  const years = films.map((film) => Number.parseInt(film.year, 10)).filter(Number.isFinite).sort((a, b) => a - b);
+  const years = films.map(filmYearNumberFor).filter((year) => year !== null).sort((a, b) => a - b);
   const firstYear = years[0];
   const lastYear = years[years.length - 1];
   const yearRange = !years.length ? 'release years unavailable' : firstYear === lastYear ? firstYear : `${firstYear}–${lastYear}`;
@@ -47,16 +48,16 @@ function summaryFor(films, matchingCount) {
 
 function groupByDecadeAndYear(films, compareByTitle) {
   const sortedFilms = [...films].sort((left, right) => {
-    const leftYear = Number.parseInt(left.year, 10);
-    const rightYear = Number.parseInt(right.year, 10);
+    const leftYear = filmYearNumberFor(left);
+    const rightYear = filmYearNumberFor(right);
     if (Number.isFinite(leftYear) && Number.isFinite(rightYear) && leftYear !== rightYear) return leftYear - rightYear;
     if (Number.isFinite(leftYear) !== Number.isFinite(rightYear)) return Number.isFinite(leftYear) ? -1 : 1;
     return compareByTitle(left, right);
   });
   const decades = new Map();
   for (const film of sortedFilms) {
-    const year = Number.parseInt(film.year, 10);
-    const knownYear = Number.isFinite(year);
+    const year = filmYearNumberFor(film);
+    const knownYear = year !== null;
     const decade = knownYear ? `${Math.floor(year / 10) * 10}s` : 'Year unknown';
     const yearLabel = knownYear ? String(year) : 'Year unknown';
     if (!decades.has(decade)) decades.set(decade, new Map());
@@ -119,7 +120,7 @@ export function createDirectorFilmography({ container, compareByTitle, openFilm 
             button.append(distinction);
           }
           button.title = displayLabel;
-          button.setAttribute('aria-label', `Open details for ${displayLabel}, ${film.year || 'year unknown'}`);
+          button.setAttribute('aria-label', `Open details for ${displayLabel}, ${filmYearFor(film) || 'year unknown'}`);
           button.addEventListener('click', () => openFilm(film));
           const matchLabel = document.createElement('span');
           matchLabel.className = 'director-filmography-match';

@@ -6,6 +6,13 @@ function decodedPathPart(value) {
   }
 }
 
+export function normalizePercentEncoding(value) {
+  return String(value || '').replace(/%([0-9a-f]{2})/gi, (escape, code) => {
+    const character = String.fromCharCode(Number.parseInt(code, 16));
+    return /[A-Za-z0-9._~-]/.test(character) ? character : escape.toUpperCase();
+  });
+}
+
 function sourceListIdentity(url) {
   try {
     const parts = new URL(url).pathname.split('/').filter(Boolean);

@@ -1,14 +1,14 @@
 import { genresWithSelectedFirst, posterFallbackFor, responsivePosterAttrs, setGenreLabel } from './film-components.js';
 import { filmIdentifier, findFilmByIdentifier } from './film-navigation.js';
 import { graphemeMiddleExcerpt } from './display-text.js';
+import { filmYearFor } from './catalog.js';
 
 const filmMetadataBatchSize = 8;
 
 export function filmYearDetailsFor(film) {
-  const tmdbYear = String(film.year || '').trim();
-  const letterboxdYear = String(film.letterboxd_year || '').trim();
-  const comparableYear = (value) => value.match(/^\d{4}/)?.[0] || value;
-  const yearsDiffer = tmdbYear && letterboxdYear && comparableYear(letterboxdYear) !== comparableYear(tmdbYear);
+  const tmdbYear = filmYearFor({ year: film.year });
+  const letterboxdYear = filmYearFor({ letterboxd_year: film.letterboxd_year });
+  const yearsDiffer = tmdbYear && letterboxdYear && letterboxdYear !== tmdbYear;
   return {
     primary: yearsDiffer ? `TMDB ${tmdbYear}` : tmdbYear ? tmdbYear : letterboxdYear ? `Letterboxd ${letterboxdYear}` : 'Year unknown',
     letterboxd: yearsDiffer ? letterboxdYear : '',
@@ -201,7 +201,7 @@ async function previewPoster(film, url, { save = false, caption = '', canonicalU
   posterViewerImage.classList.toggle('is-zoomed', zoomed);
   stage.classList.toggle('is-fit', !zoomed);
   posterViewerCaption.dataset.posterUrl = canonicalUrl;
-  posterViewerCaption.textContent = caption || [film.title, film.year].filter(Boolean).join(' · ');
+  posterViewerCaption.textContent = caption || [film.title, filmYearFor(film)].filter(Boolean).join(' · ');
   posterViewerZoom.disabled = false;
   if (retryHadFocus && document.activeElement === posterViewerRetry) {
     posterViewerZoom.focus({ preventScroll: true });
@@ -241,7 +241,7 @@ function openPosterViewer(film, showGallery = false, retryUrl = '', { retryGalle
   posterViewerFeedback.textContent = '';
   posterViewerTitle.textContent = `${film.title} poster`;
   posterViewerDialog.classList.toggle('has-gallery', showGallery);
-  posterViewerCaption.textContent = [film.title, film.year].filter(Boolean).join(' · ');
+  posterViewerCaption.textContent = [film.title, filmYearFor(film)].filter(Boolean).join(' · ');
   posterViewerCaption.dataset.posterUrl = '';
   posterViewerImage.hidden = true;
   posterViewerImage.removeAttribute('src');
@@ -505,7 +505,7 @@ async function loadPosterGallery(film, currentPosterUrl, request, { retry = fals
     button.addEventListener('click', () => {
       void previewPoster(film, poster.url, {
         save: true,
-        caption: [film.title, film.year, language, `${index + 1} of ${posters.length}`].filter(Boolean).join(' · '),
+        caption: [film.title, filmYearFor(film), language, `${index + 1} of ${posters.length}`].filter(Boolean).join(' · '),
         selectedButton: button,
         onReady: () => {
           if (!button.isConnected) return;
@@ -1209,7 +1209,7 @@ function ledgerRowFor(film) {
   }
   const year = document.createElement('span');
   year.className = 'ledger-film-year';
-  year.textContent = film.year || 'Year unknown';
+  year.textContent = filmYearFor(film) || 'Year unknown';
   title.append(year);
   titleBlock.append(title);
   titleBlock.append(filmDetailButtonFor(film));
@@ -1285,7 +1285,7 @@ function ledgerRowsFor(shownFilms, previousYear = null) {
   const rows = [];
   const groupByYear = state.sort === 'year-newest' || state.sort === 'year-oldest';
   shownFilms.forEach((film) => {
-    const year = film.year?.trim() || 'Year unknown';
+    const year = filmYearFor(film) || 'Year unknown';
     if (groupByYear && year !== previousYear) {
       const divider = document.createElement('tr');
       divider.className = 'ledger-year-divider';
@@ -1410,7 +1410,7 @@ function featuredFilmFor(film) {
   }
   const year = document.createElement('span');
   year.className = 'featured-film-year';
-  year.textContent = film.year || '';
+  year.textContent = filmYearFor(film);
   title.append(year);
   copy.append(title);
 

@@ -1,4 +1,5 @@
 import { filmDetailUrl } from './film-navigation.js';
+import { filmYearFor } from './catalog.js';
 
 const filmMetadataBatchSize = 8;
 
@@ -112,7 +113,7 @@ export function posterFallbackFor(film, className = 'poster-fallback') {
   const details = document.createElement('span');
   details.className = 'poster-fallback-details';
   const director = Array.isArray(film.directors) ? film.directors.find((name) => typeof name === 'string' && name.trim()) : '';
-  details.textContent = [film.year, director].filter(Boolean).join(' · ');
+  details.textContent = [filmYearFor(film), director].filter(Boolean).join(' · ');
   details.title = details.textContent;
   cover.append(label, title, details);
   return cover;
@@ -198,7 +199,7 @@ export function cardFor(film, index, dependencies) {
   }
   const year = document.createElement('span');
   year.className = 'film-year';
-  year.textContent = film.year || '';
+  year.textContent = filmYearFor(film);
   titleRow.append(year);
   info.append(titleRow);
 

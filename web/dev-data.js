@@ -1,3 +1,5 @@
+import { normalizePercentEncoding } from './source-list-label.js';
+
 const modes = new Set(['demo', 'worst', 'empty', 'one', '100000']);
 const stressUsername = 'thisisaverylongusernamethatisallowed'.repeat(4).slice(0, 128);
 const schemaMaximumTitle = ('The Long Journey: A Complete Chronicle of Every Crossing and Return — ').repeat(20).slice(0, 1024);
@@ -14,7 +16,7 @@ function canonicalStressListUrl(value) {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || !['letterboxd.com', 'www.letterboxd.com'].includes(url.hostname)) return '';
-    const pathname = `${url.pathname.replace(/\/+$/, '')}/`;
+    const pathname = normalizePercentEncoding(`${url.pathname.replace(/\/+$/, '')}/`);
     if (!/^\/[^/]+\/list\/[^/]+\/$/.test(pathname)) return '';
     return `https://letterboxd.com${pathname}`;
   } catch {
@@ -196,6 +198,26 @@ export function snapshotForDevMode(snapshot, mode, rankingFilms = null) {
       }),
       syntheticFilm(base, 21, {
         title: 'Hebrew modern-code film', original_title: 'הסרט החדש', original_language: 'he',
+      }),
+      syntheticFilm(base, 22, {
+        title: 'Letterboxd year fallback film', original_title: 'Letterboxd year fallback film',
+        year: '', letterboxd_year: '1926',
+        lists: ['https://letterboxd.com/cineaste/list/%c3%89t%c3%a9-au-cin%c3%a9ma/'],
+      }),
+      syntheticFilm(base, 23, {
+        title: 'Arabic optional vowel mark case', original_title: 'هٰذا الفيلم', original_language: 'ar',
+      }),
+      syntheticFilm(base, 24, {
+        title: 'هذا الفيلم', original_title: 'هذا الفيلم', original_language: 'ar', year: '2003', letterboxd_year: '2003',
+      }),
+      syntheticFilm(base, 25, {
+        title: 'Unsupported TMDB year fallback', year: '12024', letterboxd_year: '1924',
+      }),
+      syntheticFilm(base, 26, {
+        title: 'First contact list entry', lists: ['https://letterboxd.com/fixture/list/first-contact/'],
+      }),
+      syntheticFilm(base, 27, {
+        title: 'Encoded first contact list entry', lists: ['https://letterboxd.com/fixture/list/first%2Dcontact/'],
       }),
     ];
   }
