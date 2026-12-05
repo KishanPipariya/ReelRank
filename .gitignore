@@ -19,6 +19,8 @@ node_modules/
 *.csv
 # BEGIN generated public ranking sidecars
 web/data/*.csv.gz
+web/data/poster-galleries-*.json
+!web/data/poster-galleries-20261113T163220Z-c7ccdffc20e0.json
 !web/data/ranking-20261113T163220Z-5c7aac085816.csv
 !web/data/ranking-20261113T163220Z-5c7aac085816.csv.gz
 # END generated public ranking sidecars

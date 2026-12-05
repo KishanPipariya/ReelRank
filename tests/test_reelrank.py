@@ -1,4 +1,5 @@
 import json
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
@@ -8,7 +9,7 @@ import pytest
 from reelrank import Movie, MovieResult, create_snapshot, filter_unwatched, parse_list_page
 from reelrank import letterboxd, snapshot, tmdb
 from reelrank import metadata as movie_metadata
-from reelrank.cli import _configured_site_username
+from reelrank.cli import _configured_site_username, _sync_public_ranking_gitignore
 from reelrank.errors import PaginationLimitReached, PaginationStalled
 from reelrank.http import ThreadLocalSessionPool
 
@@ -514,6 +515,141 @@ def test_snapshot_cli_uses_site_config_username_by_default(tmp_path):
     config.write_text(json.dumps({"letterboxd_username": "  filmfan  "}), encoding="utf-8")
 
     assert _configured_site_username(config) == "filmfan"
+
+
+def _sidecar_repo(tmp_path, snapshot_fields, tracked_names, git=True):
+    """Build a temporary repo with sidecar files, a snapshot, and a .gitignore."""
+    data = tmp_path / "web" / "data"
+    (data / "local").mkdir(parents=True)
+    (tmp_path / ".gitignore").write_text(
+        "*.csv\n# BEGIN generated public ranking sidecars\nweb/data/*.csv.gz\n"
+        "# END generated public ranking sidecars\n/web/data/local/\n",
+        encoding="utf-8",
+    )
+    (data / "snapshot.json").write_text(json.dumps(snapshot_fields), encoding="utf-8")
+    for name in tracked_names:
+        (data / name).write_text("{}", encoding="utf-8")
+    (data / "local" / "poster-galleries-local.json").write_text("{}", encoding="utf-8")
+    if git:
+        subprocess.run(["git", "init", "--quiet"], cwd=tmp_path, check=True)
+        subprocess.run(["git", "add", "-f", "--", ".gitignore", "web/data/snapshot.json", *(f"web/data/{name}" for name in tracked_names)], cwd=tmp_path, check=True)
+    return data
+
+
+def _git_tracked(tmp_path):
+    output = subprocess.run(
+        ["git", "ls-files", "web/data"], cwd=tmp_path, check=True, capture_output=True, text=True
+    ).stdout
+    return set(output.split())
+
+
+SIDECAR_SNAPSHOT = {
+    "poster_gallery_url": "/data/poster-galleries-20261113T163220Z-c7ccdffc20e0.json",
+    "ranking_csv_url": "/data/ranking-20261113T163220Z-5c7aac085816.csv",
+    "ranking_gzip_url": "/data/ranking-20261113T163220Z-5c7aac085816.csv.gz",
+    "catalogue_index_url": "/data/catalogue-index-27d3b70d47e6.json",
+}
+SIDECAR_FILES = [
+    "poster-galleries-20261029T104844Z-b77c297f8177.json",
+    "poster-galleries-20261113T163220Z-c7ccdffc20e0.json",
+    "ranking-20261029T104844Z-effa8c41b33c.csv",
+    "ranking-20261029T104844Z-effa8c41b33c.csv.gz",
+    "ranking-20261113T163220Z-5c7aac085816.csv",
+    "ranking-20261113T163220Z-5c7aac085816.csv.gz",
+    "catalogue-index-27d3b70d47e6.json",
+    "film-details-000-14266c947a30.json",
+]
+
+
+def test_sidecar_sync_prunes_stale_poster_galleries_and_keeps_files_on_disk(tmp_path):
+    data = _sidecar_repo(tmp_path, SIDECAR_SNAPSHOT, SIDECAR_FILES)
+
+    _sync_public_ranking_gitignore(data / "snapshot.json", repo_root=tmp_path)
+
+    assert _git_tracked(tmp_path) == {
+        "web/data/snapshot.json",
+        "web/data/poster-galleries-20261113T163220Z-c7ccdffc20e0.json",
+        "web/data/ranking-20261113T163220Z-5c7aac085816.csv",
+        "web/data/ranking-20261113T163220Z-5c7aac085816.csv.gz",
+        "web/data/catalogue-index-27d3b70d47e6.json",
+        "web/data/film-details-000-14266c947a30.json",
+    }
+    assert all((data / name).exists() for name in SIDECAR_FILES)
+    ignore_text = (tmp_path / ".gitignore").read_text(encoding="utf-8")
+    assert "web/data/poster-galleries-*.json\n" in ignore_text
+    assert "!web/data/poster-galleries-20261113T163220Z-c7ccdffc20e0.json\n" in ignore_text
+    assert "poster-galleries-20261029T104844Z-b77c297f8177.json" not in ignore_text
+    ignored = subprocess.run(
+        ["git", "check-ignore", "web/data/poster-galleries-20261029T104844Z-b77c297f8177.json"],
+        cwd=tmp_path, capture_output=True,
+    )
+    assert ignored.returncode == 0
+
+
+def test_sidecar_sync_is_idempotent_and_leaves_other_ignore_rules(tmp_path):
+    data = _sidecar_repo(tmp_path, SIDECAR_SNAPSHOT, SIDECAR_FILES)
+
+    _sync_public_ranking_gitignore(data / "snapshot.json", repo_root=tmp_path)
+    first = (tmp_path / ".gitignore").read_text(encoding="utf-8")
+    _sync_public_ranking_gitignore(data / "snapshot.json", repo_root=tmp_path)
+
+    assert (tmp_path / ".gitignore").read_text(encoding="utf-8") == first
+    assert first.startswith("*.csv\n")
+    assert first.endswith("/web/data/local/\n")
+
+
+def test_sidecar_sync_ignores_snapshots_outside_the_public_data_directory(tmp_path):
+    data = _sidecar_repo(tmp_path, SIDECAR_SNAPSHOT, SIDECAR_FILES)
+    before = (tmp_path / ".gitignore").read_text(encoding="utf-8")
+
+    _sync_public_ranking_gitignore(data / "local" / "snapshot.json", repo_root=tmp_path)
+
+    assert (tmp_path / ".gitignore").read_text(encoding="utf-8") == before
+    assert len(_git_tracked(tmp_path)) == len(SIDECAR_FILES) + 1
+
+
+def test_sidecar_sync_does_not_prune_tracked_files_under_local_directory(tmp_path):
+    data = _sidecar_repo(tmp_path, SIDECAR_SNAPSHOT, SIDECAR_FILES)
+    subprocess.run(
+        ["git", "add", "-f", "web/data/local/poster-galleries-local.json"], cwd=tmp_path, check=True
+    )
+
+    _sync_public_ranking_gitignore(data / "snapshot.json", repo_root=tmp_path)
+
+    assert "web/data/local/poster-galleries-local.json" in _git_tracked(tmp_path)
+
+
+def test_sidecar_sync_leaves_poster_galleries_when_snapshot_names_none(tmp_path):
+    fields = {key: value for key, value in SIDECAR_SNAPSHOT.items() if key != "poster_gallery_url"}
+    data = _sidecar_repo(tmp_path, fields, SIDECAR_FILES)
+
+    _sync_public_ranking_gitignore(data / "snapshot.json", repo_root=tmp_path)
+
+    tracked = _git_tracked(tmp_path)
+    assert "web/data/poster-galleries-20261029T104844Z-b77c297f8177.json" in tracked
+    assert "poster-galleries" not in (tmp_path / ".gitignore").read_text(encoding="utf-8")
+
+
+def test_sidecar_sync_rejects_unexpected_poster_gallery_filename(tmp_path):
+    fields = {**SIDECAR_SNAPSHOT, "poster_gallery_url": "/data/snapshot.json"}
+    data = _sidecar_repo(tmp_path, fields, SIDECAR_FILES)
+    before = (tmp_path / ".gitignore").read_text(encoding="utf-8")
+
+    with pytest.raises(ValueError, match="poster-galleries"):
+        _sync_public_ranking_gitignore(data / "snapshot.json", repo_root=tmp_path)
+
+    assert (tmp_path / ".gitignore").read_text(encoding="utf-8") == before
+
+
+def test_sidecar_sync_updates_gitignore_without_git_repository(tmp_path):
+    data = _sidecar_repo(tmp_path, SIDECAR_SNAPSHOT, SIDECAR_FILES, git=False)
+
+    _sync_public_ranking_gitignore(data / "snapshot.json", repo_root=tmp_path)
+
+    assert "!web/data/poster-galleries-20261113T163220Z-c7ccdffc20e0.json" in (
+        tmp_path / ".gitignore"
+    ).read_text(encoding="utf-8")
+    assert all((data / name).exists() for name in SIDECAR_FILES)
 
 
 def test_metadata_resolver_prefers_authoritative_letterboxd_id(monkeypatch):

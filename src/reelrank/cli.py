@@ -102,27 +102,40 @@ def _configured_site_username(config_path: Path = Path("web/site-config.json")) 
     return username.strip()
 
 
-def _sync_public_ranking_gitignore(snapshot_path: Path) -> None:
-    """Keep only the ranking sidecars named by the deployable snapshot in Git."""
-    repo_root = Path(__file__).resolve().parents[2]
-    public_snapshot = repo_root / "web/data/snapshot.json"
+def _sync_public_ranking_gitignore(snapshot_path: Path, repo_root: Path | None = None) -> None:
+    """Keep only the ranking and poster gallery sidecars named by the deployable snapshot in Git.
+
+    The function ignores every other generated ranking and poster gallery sidecar
+    and removes the older ones from the Git index. It never deletes files from disk.
+    """
+    repo_root = (repo_root or Path(__file__).resolve().parents[2]).resolve()
+    data_dir = Path("web/data")
+    public_snapshot = repo_root / data_dir / "snapshot.json"
     if snapshot_path.resolve() != public_snapshot:
         return
 
     snapshot = json.loads(public_snapshot.read_text(encoding="utf-8"))
-    active_names = {
+    ranking_names = {
         Path(snapshot[key]).name
         for key in ("ranking_csv_url", "ranking_gzip_url")
         if isinstance(snapshot.get(key), str) and snapshot[key]
     }
-    if any(not name.startswith("ranking-") for name in active_names):
+    if any(not name.startswith("ranking-") for name in ranking_names):
         raise ValueError("Public ranking sidecar URLs must use ranking-* filenames")
+    gallery_url = snapshot.get("poster_gallery_url")
+    gallery_names = {Path(gallery_url).name} if isinstance(gallery_url, str) and gallery_url else set()
+    if any(not (name.startswith("poster-galleries-") and name.endswith(".json")) for name in gallery_names):
+        raise ValueError("The public poster gallery URL must use a poster-galleries-*.json filename")
+    active_names = ranking_names | gallery_names
 
     begin = "# BEGIN generated public ranking sidecars"
     end = "# END generated public ranking sidecars"
     ignore_path = repo_root / ".gitignore"
     ignore_text = ignore_path.read_text(encoding="utf-8")
     lines = [begin, "web/data/*.csv.gz"]
+    # Without a poster gallery in the snapshot, leave any tracked galleries alone.
+    if gallery_names:
+        lines.append("web/data/poster-galleries-*.json")
     lines.extend(f"!web/data/{name}" for name in sorted(active_names))
     lines.append(end)
     block = "\n".join(lines)
@@ -137,19 +150,32 @@ def _sync_public_ranking_gitignore(snapshot_path: Path) -> None:
         raise ValueError("Could not find the ranking sidecar rules in .gitignore")
     ignore_path.write_text(ignore_text.rstrip() + "\n", encoding="utf-8")
 
-    tracked = subprocess.run(
-        ["git", "ls-files", "-z", "--", "web/data/ranking-*.csv", "web/data/ranking-*.csv.gz"],
-        cwd=repo_root,
-        check=True,
-        capture_output=True,
-    ).stdout.decode("utf-8").split("\0")
-    stale_paths = [path for path in tracked if path and Path(path).name not in active_names]
-    if stale_paths:
-        subprocess.run(
-            ["git", "rm", "--cached", "--ignore-unmatch", "--quiet", "--", *stale_paths],
+    if not (repo_root / ".git").exists():
+        return
+    patterns = ["web/data/ranking-*.csv", "web/data/ranking-*.csv.gz"]
+    if gallery_names:
+        patterns.append("web/data/poster-galleries-*.json")
+    try:
+        tracked = subprocess.run(
+            ["git", "ls-files", "-z", "--", *patterns],
             cwd=repo_root,
             check=True,
-        )
+            capture_output=True,
+        ).stdout.decode("utf-8").split("\0")
+        # Git globs match across slashes, so keep only files directly inside web/data (not web/data/local).
+        stale_paths = [
+            path
+            for path in tracked
+            if path and Path(path).parent == data_dir and Path(path).name not in active_names
+        ]
+        if stale_paths:
+            subprocess.run(
+                ["git", "rm", "--cached", "--ignore-unmatch", "--quiet", "--", *stale_paths],
+                cwd=repo_root,
+                check=True,
+            )
+    except subprocess.CalledProcessError as error:
+        raise ValueError(f"Could not remove stale sidecars from the Git index: {error}") from error
 
 
 def main() -> None:
