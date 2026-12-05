@@ -15,7 +15,8 @@ export function createProgrammeControls({ elements, state, store, catalogueQuery
 
   function updateProgrammeShare() {
     const next = programmeShare(window.location.href, state, searchInput.value, store.availableSourceLists, store.publicSiteUrl);
-    if (next.url !== currentShare?.url || next.description !== currentShare?.description) {
+    const changed = next.url !== currentShare?.url || next.description !== currentShare?.description;
+    if (changed) {
       shareAttempt += 1;
       programmeShareStatus.textContent = '';
     }
@@ -28,7 +29,8 @@ export function createProgrammeControls({ elements, state, store, catalogueQuery
       : next.localFixture
         ? 'Local test data cannot be shared. Switch to Demo data to create a public link.'
         : 'This selection is too large to share faithfully. Shorten the search or remove filters to enable copying.';
-    programmeShareStatus.textContent = next.shareable || next.localFixture ? '' : 'Copy is disabled because the link would show a different selection.';
+    // Keep the copy confirmation while the shared selection stays the same.
+    if (!next.shareable && !next.localFixture) programmeShareStatus.textContent = 'Copy is disabled because the link would show a different selection.';
   }
 
   const printProgramme = createProgrammePrinter({
