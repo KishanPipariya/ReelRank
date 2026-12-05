@@ -19,7 +19,7 @@ export function formatUpdatedAt(value, now = Date.now()) {
   else if (elapsedSeconds < 365 * 24 * 60 * 60) [amount, unit] = [Math.round(elapsedSeconds / (30 * 24 * 60 * 60)), 'month'];
   else if (elapsedSeconds < 545 * 24 * 60 * 60) [amount, unit] = [1, 'year'];
   else [amount, unit] = [Math.round(elapsedSeconds / (365 * 24 * 60 * 60)), 'year'];
-  const relativeTime = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(-amount, unit);
+  const relativeTime = new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' }).format(-amount, unit);
   return `Updated ${relativeTime} · ${exactTime}`;
 }
 

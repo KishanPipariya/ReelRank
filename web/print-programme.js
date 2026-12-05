@@ -17,7 +17,7 @@ export function createProgrammePrinter(dependencies) {
 
   function showPrintGuidance(count, message) {
     printProgrammeTitle.textContent = 'Print preview not built';
-    printProgrammeContext.textContent = `${count.toLocaleString()} films · ${message}`;
+    printProgrammeContext.textContent = `${count.toLocaleString('en-US')} films · ${message}`;
     printProgrammeFilms.replaceChildren();
     const guidance = document.createElement('p');
     guidance.className = 'print-programme-empty';
@@ -30,19 +30,19 @@ export function createProgrammePrinter(dependencies) {
     const query = searchInput.value.trim();
     const { matching, title: programmeTitle, loadedCount, rankedCount } = getSelection(query);
     if (matching.length > maxPrintProgrammeFilms) {
-      const message = `Print preview is limited to ${maxPrintProgrammeFilms.toLocaleString()} films. Narrow your selection or download the catalogue CSV.`;
+      const message = `Print preview is limited to ${maxPrintProgrammeFilms.toLocaleString('en-US')} films. Narrow your selection or download the catalogue CSV.`;
       printProgrammeStatus.textContent = message;
       showPrintGuidance(matching.length, message);
       return false;
     }
     if (matching.length > printConfirmationThreshold) {
       if (!confirmLarge) {
-        const message = `Use Print selection to confirm a ${matching.length.toLocaleString()}-film print preview.`;
+        const message = `Use Print selection to confirm a ${matching.length.toLocaleString('en-US')}-film print preview.`;
         printProgrammeStatus.textContent = message;
         showPrintGuidance(matching.length, message);
         return false;
       }
-      const count = matching.length.toLocaleString();
+      const count = matching.length.toLocaleString('en-US');
       if (!window.confirm(`Build a print preview for ${count} films? Large print previews can use a lot of memory. Choose Cancel to narrow the selection or download the full catalogue CSV.`)) {
         printProgrammeStatus.textContent = `Print cancelled. Narrow the selection or download the catalogue CSV.`;
         showPrintGuidance(matching.length, printProgrammeStatus.textContent);
@@ -61,7 +61,7 @@ export function createProgrammePrinter(dependencies) {
       && !(typeof film.overview === 'string' && film.overview.trim())
       && !(typeof film.detail_overview === 'string' && film.detail_overview.trim())).length : 0;
     const synopsisScope = synopsesNotLoaded
-      ? `${synopsesNotLoaded.toLocaleString()} ${synopsesNotLoaded === 1 ? 'synopsis is' : 'synopses are'} not loaded. Open film details to include them.`
+      ? `${synopsesNotLoaded.toLocaleString('en-US')} ${synopsesNotLoaded === 1 ? 'synopsis is' : 'synopses are'} not loaded. Open film details to include them.`
       : '';
     printProgrammeTitle.textContent = programmeTitle;
     printProgrammeUsername.textContent = profileUsername.textContent;
@@ -79,7 +79,7 @@ export function createProgrammePrinter(dependencies) {
       query ? `search: ${query}` : '',
     ].filter(Boolean);
     const partialScope = loadedCount < rankedCount
-      ? `Available catalogue: ${loadedCount.toLocaleString()} of ${rankedCount.toLocaleString()} ranked films loaded`
+      ? `Available catalogue: ${loadedCount.toLocaleString('en-US')} of ${rankedCount.toLocaleString('en-US')} ranked films loaded`
       : '';
     const selectedView = activeFilters.length ? `Selected view: ${activeFilters.join(' · ')}` : partialScope ? '' : 'Full catalogue';
     printProgrammeContext.textContent = [
@@ -143,7 +143,7 @@ export function createProgrammePrinter(dependencies) {
       score.className = 'print-film-score';
       const scoreValue = document.createElement('strong');
       const likedIn = Number(film.liked_in) || 0;
-      scoreValue.textContent = likedIn.toLocaleString();
+      scoreValue.textContent = likedIn.toLocaleString('en-US');
       score.append(scoreValue, ` ${likedIn === 1 ? 'list appearance' : 'list appearances'}`);
       entry.append(catalogueNumber, details, score);
       const overview = typeof film.detail_overview === 'string' && film.detail_overview.trim()

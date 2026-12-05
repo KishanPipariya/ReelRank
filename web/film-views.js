@@ -678,7 +678,7 @@ function detailNavigationFor(film) {
     position.setAttribute('role', 'status');
     position.setAttribute('aria-live', 'polite');
     position.setAttribute('aria-atomic', 'true');
-    position.textContent = `Film ${(currentIndex + 1).toLocaleString()} of ${currentFilms.length.toLocaleString()}`;
+    position.textContent = `Film ${(currentIndex + 1).toLocaleString('en-US')} of ${currentFilms.length.toLocaleString('en-US')}`;
     const stepButtonFor = (direction, destination, boundaryLabel) => {
       const isPrevious = direction === 'previous';
       const button = document.createElement('button');
@@ -1011,7 +1011,7 @@ function renderFilmDetails(film, retainFocus = false) {
   const score = document.createElement('p');
   score.className = 'film-detail-score';
   const scoreValue = document.createElement('strong');
-  scoreValue.textContent = (Number(film.liked_in) || 0).toLocaleString();
+  scoreValue.textContent = (Number(film.liked_in) || 0).toLocaleString('en-US');
   score.classList.toggle('has-long-count', scoreValue.textContent.length > 12);
   score.append(scoreValue, ` ${Number(film.liked_in) === 1 ? 'list appearance' : 'list appearances'}`);
   const supporting = document.createElement('div');
