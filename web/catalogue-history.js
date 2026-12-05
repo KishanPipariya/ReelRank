@@ -1,0 +1,83 @@
+import { entryMetadata, filmDetailUrl } from './film-navigation.js';
+import { canonicalSourceLists } from './source-lists.js';
+import { parseUrlState, urlForState } from './url-state.js';
+
+// Keeps the address bar and browser history in step with the catalogue view.
+export function createCatalogueHistory({ elements, state, getFilmNavigation, updateSearchScopeCount, syncControls, render }) {
+  const { searchInput } = elements;
+  let searchUrlTimer;
+
+  function updateUrlState({ replace = false } = {}) {
+    const query = searchInput.value.trim();
+    state.query = query;
+    const url = urlForState(window.location.href, {
+      filter: state.filter, sort: state.sort, genres: state.genres, directors: state.directors,
+      sourceLists: state.sourceLists, country: state.country, language: state.language, decade: state.decade, runtime: state.runtime, view: state.view,
+    }, query);
+    searchInput.dataset.queryMissingFromUrl = String(Boolean(query && !url.searchParams.has('q')));
+    const urlFacets = parseUrlState(url.search);
+    const repeatedFacetsDiffer = ['genres', 'directors', 'sourceLists'].some((key) =>
+      JSON.stringify(urlFacets[key]) !== JSON.stringify(state[key]));
+    const singleFacetsDiffer = ['filter', 'country', 'language', 'decade', 'runtime', 'view'].some((key) =>
+      urlFacets[key] !== state[key]);
+    searchInput.dataset.filtersMissingFromUrl = String(repeatedFacetsDiffer || singleFacetsDiffer || urlFacets.sort !== state.sort);
+    updateSearchScopeCount(Number(searchInput.dataset.searchScopeCount) || 0);
+    if (url.href === window.location.href) return;
+    const method = replace ? 'replaceState' : 'pushState';
+    if (method === 'pushState') getFilmNavigation()?.rememberPosition();
+    const prior = window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
+    window.history[method]({ ...prior, reelrank: { ...(prior.reelrank || {}), visibleLimit: state.visibleLimit, scrollY: window.scrollY } }, '', url);
+  }
+
+  function currentFilmDetailUrl(film) {
+    return filmDetailUrl(urlForState(window.location.href, state, searchInput.value.trim()).href, film);
+  }
+
+  function queueSearchUrlUpdate() {
+    window.clearTimeout(searchUrlTimer);
+    searchUrlTimer = window.setTimeout(() => updateUrlState({ replace: true }), 500);
+  }
+
+  function beginSearchEdit() {
+    if (state.searchEditing) return;
+    state.searchEditing = true;
+    // Keep the previous committed view in history while the live query replaces
+    // the current entry, so Back returns to the prior view instead of each pause.
+      window.history.pushState(entryMetadata(window.history.state, state.visibleLimit, window.scrollY), '', window.location.href);
+  }
+
+  function commitSearchEdit() {
+    window.clearTimeout(searchUrlTimer);
+    if (!state.searchEditing) return;
+    updateUrlState({ replace: true });
+    state.searchEditing = false;
+  }
+
+  function restoreUrlState() {
+    window.clearTimeout(searchUrlTimer);
+    state.searchEditing = false;
+    Object.assign(state, parseUrlState(window.location.search));
+    searchInput.value = state.query;
+    state.sourceLists = canonicalSourceLists(state.sourceLists);
+    const entry = window.history.state?.reelrank;
+    state.visibleLimit = Number.isSafeInteger(entry?.visibleLimit) ? Math.max(40, entry.visibleLimit) : 40;
+    syncControls();
+    const rendered = render();
+    if (Number.isFinite(entry?.scrollY)) requestAnimationFrame(() => window.scrollTo({ top: entry.scrollY, behavior: 'instant' }));
+    return rendered;
+  }
+
+  function cancelPendingSearchUpdate() {
+    window.clearTimeout(searchUrlTimer);
+  }
+
+  return {
+    updateUrlState,
+    currentFilmDetailUrl,
+    queueSearchUrlUpdate,
+    beginSearchEdit,
+    commitSearchEdit,
+    restoreUrlState,
+    cancelPendingSearchUpdate,
+  };
+}

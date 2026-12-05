@@ -1,0 +1,82 @@
+import { createProgrammePrinter } from './print-programme.js';
+import { formatEditionDate, languageNameFor, programmeHeadingFor } from './catalogue-text.js';
+import { programmeShare } from './programme-share.js';
+
+// The share-link panel and the print programme.
+export function createProgrammeControls({ elements, state, store, catalogueQuery }) {
+  const {
+    programmeShareDetails, programmeShareDescription, programmeShareHelp, programmeShareUrl,
+    programmeShareCopy, programmeShareStatus, printProgrammeButton, printFormatSelect, printProgrammeStatus,
+    printProgrammeTitle, printProgrammeUsername, printProgrammeDate, printProgrammeContainer,
+    printProgrammeContext, printProgrammeFilms, searchInput
+  } = elements;
+  let currentShare;
+  let shareAttempt = 0;
+
+  function updateProgrammeShare() {
+    const next = programmeShare(window.location.href, state, searchInput.value, store.availableSourceLists, store.publicSiteUrl);
+    if (next.url !== currentShare?.url || next.description !== currentShare?.description) {
+      shareAttempt += 1;
+      programmeShareStatus.textContent = '';
+    }
+    currentShare = next;
+    programmeShareDescription.textContent = next.description;
+    programmeShareUrl.value = next.url;
+    programmeShareCopy.disabled = !next.shareable;
+    programmeShareHelp.textContent = next.shareable
+      ? 'Opens this selection with the same filters, sorting, and layout. Results follow the current catalogue.'
+      : next.localFixture
+        ? 'Local test data cannot be shared. Switch to Demo data to create a public link.'
+        : 'This selection is too large to share faithfully. Shorten the search or remove filters to enable copying.';
+    programmeShareStatus.textContent = next.shareable || next.localFixture ? '' : 'Copy is disabled because the link would show a different selection.';
+  }
+
+  const printProgramme = createProgrammePrinter({
+    printFormatSelect,
+    printProgrammeContainer,
+    printProgrammeTitle,
+    printProgrammeUsername,
+    printProgrammeDate,
+    printProgrammeContext,
+    printProgrammeFilms,
+    printProgrammeStatus,
+    profileUsername: document.querySelector('#profile-username'),
+    searchInput,
+    getSelection: (query) => {
+      const matching = store.films.filter((film) => catalogueQuery.matchesWatchFilter(film) && catalogueQuery.matchesSearchAndGenres(film, query));
+      return { matching, title: programmeHeadingFor({ state, query, matching, searchText: searchInput.value, sourceLists: store.availableSourceLists }).title, loadedCount: store.films.length, rankedCount: store.rankedTotal };
+    },
+    rankForFilm: (film) => store.rankByFilm.get(film) + 1,
+    getState: () => state,
+    getAvailableSourceLists: () => store.availableSourceLists,
+    getSnapshotRefreshedAt: () => store.snapshotRefreshedAt,
+    compareFilms: catalogueQuery.compareFilms,
+    formatEditionDate,
+    languageNameFor,
+  });
+
+  function bind() {
+    programmeShareDetails.addEventListener('toggle', () => {
+      if (programmeShareDetails.open) updateProgrammeShare();
+    });
+    programmeShareUrl.addEventListener('focus', () => programmeShareUrl.select());
+    programmeShareCopy.addEventListener('click', async () => {
+      updateProgrammeShare();
+      if (!currentShare?.shareable) return;
+      const attempt = ++shareAttempt;
+      const text = currentShare.url;
+      try {
+        await navigator.clipboard.writeText(text);
+        if (attempt === shareAttempt) programmeShareStatus.textContent = 'View link copied.';
+      } catch {
+        if (attempt !== shareAttempt) return;
+        programmeShareStatus.textContent = 'Select and copy the view link above.';
+        programmeShareUrl.focus();
+        programmeShareUrl.select();
+      }
+    });
+    printProgrammeButton.addEventListener('click', printProgramme);
+  }
+
+  return { updateProgrammeShare, bind };
+}

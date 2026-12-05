@@ -1,0 +1,132 @@
+import { canonicalLanguageCode } from './language-label.js';
+import { canonicalSourceLists } from './source-lists.js';
+
+// Changes the catalogue view state, then refreshes the controls, the URL, and the results.
+export function createCatalogueActions({ elements, state, sourceLabels, catalogueHistory, savePreferences, syncControls, render }) {
+  const { searchInput } = elements;
+
+  function commitCatalogueChange() {
+    state.visibleLimit = 40;
+    syncControls();
+    catalogueHistory.updateUrlState();
+    render();
+  }
+
+  function toggleGenre(genre) {
+    state.genres = state.genres.includes(genre)
+      ? state.genres.filter((selected) => selected !== genre)
+      : [...state.genres, genre].sort((left, right) => left.localeCompare(right));
+    commitCatalogueChange();
+  }
+
+  function toggleSourceList(url) {
+    state.sourceLists = state.sourceLists.includes(url)
+      ? state.sourceLists.filter((selected) => selected !== url)
+      : [...state.sourceLists, url].sort(sourceLabels.compareSourceListUrls);
+    commitCatalogueChange();
+  }
+
+  function focusCollectionTitleAfterFilter() {
+    const collectionTitle = document.querySelector('#collection-title');
+    collectionTitle.focus({ preventScroll: true });
+    collectionTitle.scrollIntoView({ behavior: 'auto', block: 'start' });
+  }
+
+  function toggleDirector(director) {
+    state.directors = state.directors.includes(director)
+      ? state.directors.filter((selected) => selected !== director)
+      : [...state.directors, director].sort((left, right) => left.localeCompare(right));
+    commitCatalogueChange();
+    focusCollectionTitleAfterFilter();
+  }
+
+  function setCountry(country) {
+    state.country = country;
+    commitCatalogueChange();
+  }
+
+  function setWatchFilter(filter) {
+    catalogueHistory.cancelPendingSearchUpdate();
+    state.filter = ['all', 'watched', 'unwatched'].includes(filter) ? filter : 'all';
+    commitCatalogueChange();
+  }
+
+  function setLanguage(language) {
+    state.language = canonicalLanguageCode(language);
+    commitCatalogueChange();
+  }
+
+  function toggleLanguage(language) {
+    setLanguage(state.language === language ? '' : language);
+  }
+
+  function toggleCountry(country) {
+    setCountry(state.country === country ? '' : country);
+    focusCollectionTitleAfterFilter();
+  }
+
+  function setDecade(decade) {
+    state.decade = decade === '' ? '' : Number(decade);
+    commitCatalogueChange();
+  }
+
+  function setRuntime(runtime) {
+    state.runtime = runtime;
+    commitCatalogueChange();
+  }
+
+  function setView(view) {
+    state.view = view === 'ledger' ? 'ledger' : 'posters';
+    savePreferences({ view: state.view });
+    commitCatalogueChange();
+  }
+
+  function captureSavedView() {
+    return {
+      query: searchInput.value.trim(), filter: state.filter, sort: state.sort,
+      genres: [...state.genres], directors: [...state.directors], sourceLists: [...state.sourceLists],
+      country: state.country, language: state.language, decade: state.decade,
+      runtime: state.runtime, view: state.view,
+    };
+  }
+
+  function applySavedView(view) {
+    Object.assign(state, view, { sourceLists: canonicalSourceLists(view.sourceLists) });
+    searchInput.value = state.query || '';
+    commitCatalogueChange();
+  }
+
+  function getViewWithoutUrlOverride() {
+    if (!new URLSearchParams(window.location.search).has('view')) return state.view;
+  }
+
+  function clearQuery() {
+    catalogueHistory.beginSearchEdit();
+    searchInput.value = '';
+    if (state.sort === 'relevance') state.sort = 'rank';
+    state.visibleLimit = 40;
+    catalogueHistory.commitSearchEdit();
+    render();
+    searchInput.focus();
+  }
+
+  return {
+    commitCatalogueChange,
+    toggleGenre,
+    toggleSourceList,
+    toggleDirector,
+    setCountry,
+    setWatchFilter,
+    setLanguage,
+    toggleLanguage,
+    toggleCountry,
+    setDecade,
+    setRuntime,
+    setView,
+    captureSavedView,
+    applySavedView,
+    getViewWithoutUrlOverride,
+    focusCollectionTitleAfterFilter,
+    clearQuery,
+  };
+}

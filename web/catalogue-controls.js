@@ -1,0 +1,97 @@
+// Binds the catalogue controls that change the view: watch filters, sorting, clear buttons, and more.
+export function createCatalogueControls({ elements, state, actions, catalogueHistory, facetOptions, render, getFilmNavigation }) {
+  const {
+    clearQueryButton, emptyClearQuery, emptyClearFilters, emptyEditGenres, posterDisplayButton,
+    ledgerDisplayButton, searchInput, loadMoreButton, sortSelect, decadeOptions, runtimeOptions, genreFilter,
+    genreSearchInput, clearGenresButton, sourceListSearch, clearSourceListsButton, selectedGenres,
+    catalogFilters, catalogFilterDialog, mobileFilterCloseButton, clearSearchStateButton
+  } = elements;
+
+  function resetCatalogView({ clearQueryText = false } = {}) {
+    catalogueHistory.cancelPendingSearchUpdate();
+    genreSearchInput.value = '';
+    sourceListSearch.value = '';
+    facetOptions.setCountryIndexExpanded(false);
+    facetOptions.setLanguageIndexExpanded(false);
+    facetOptions.setDecadeIndexExpanded(false);
+    facetOptions.updateSourceListOptionVisibility();
+    facetOptions.updateGenreOptionVisibility();
+    if (clearQueryText) {
+      state.searchEditing = false;
+      searchInput.value = '';
+      if (state.sort === 'relevance') state.sort = 'rank';
+    }
+    state.filter = 'all';
+    state.genres = [];
+    state.directors = [];
+    state.sourceLists = [];
+    state.country = '';
+    state.language = '';
+    state.decade = '';
+    state.runtime = '';
+    actions.commitCatalogueChange();
+    if (catalogFilterDialog.open) mobileFilterCloseButton.focus({ preventScroll: true });
+    else searchInput.focus();
+  }
+
+  function bind() {
+    document.querySelectorAll('.filter-button').forEach((button) => {
+      button.addEventListener('click', () => {
+        actions.setWatchFilter(button.dataset.filter);
+      });
+    });
+    clearQueryButton.addEventListener('click', actions.clearQuery);
+    emptyClearQuery.addEventListener('click', actions.clearQuery);
+    emptyClearFilters.addEventListener('click', () => resetCatalogView());
+    emptyEditGenres.addEventListener('click', (event) => {
+      event.stopPropagation();
+      catalogFilters.open = true;
+      genreFilter.open = true;
+      genreFilter.scrollIntoView({ block: 'center' });
+      const firstSelectedGenre = selectedGenres.querySelector('button');
+      if (firstSelectedGenre) firstSelectedGenre.focus({ preventScroll: true });
+      else genreFilter.querySelector('summary')?.focus({ preventScroll: true });
+    });
+    sortSelect.addEventListener('change', () => {
+      catalogueHistory.cancelPendingSearchUpdate();
+      state.sort = sortSelect.value;
+      state.visibleLimit = 40;
+      catalogueHistory.updateUrlState();
+      render();
+    });
+    clearSearchStateButton.addEventListener('click', () => resetCatalogView({ clearQueryText: true }));
+    clearGenresButton.addEventListener('click', (event) => {
+      const shouldRestoreFocus = event.detail === 0 && document.activeElement === clearGenresButton;
+      state.genres = [];
+      actions.commitCatalogueChange();
+      if (shouldRestoreFocus) genreSearchInput.focus({ preventScroll: true });
+    });
+    clearSourceListsButton.addEventListener('click', (event) => {
+      const shouldRestoreFocus = event.detail === 0 && document.activeElement === clearSourceListsButton;
+      state.sourceLists = [];
+      actions.commitCatalogueChange();
+      if (shouldRestoreFocus) sourceListSearch.focus({ preventScroll: true });
+    });
+    posterDisplayButton.addEventListener('click', () => actions.setView('posters'));
+    ledgerDisplayButton.addEventListener('click', () => actions.setView('ledger'));
+    decadeOptions.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-decade]');
+      if (button) actions.setDecade(button.dataset.decade);
+    });
+    runtimeOptions.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-runtime]');
+      if (button) actions.setRuntime(button.dataset.runtime);
+    });
+    loadMoreButton.addEventListener('click', async (event) => {
+      const keyboardActivation = event.detail === 0;
+      const loadMoreHadFocus = document.activeElement === loadMoreButton;
+      state.visibleLimit += 40;
+      getFilmNavigation().rememberPosition();
+      const firstNewFilmTarget = await render({ appendResults: true });
+      const focusWasNotMoved = document.activeElement === loadMoreButton || document.activeElement === document.body;
+      if (keyboardActivation && loadMoreHadFocus && focusWasNotMoved && firstNewFilmTarget?.isConnected) firstNewFilmTarget.focus();
+    });
+  }
+
+  return { resetCatalogView, bind };
+}
