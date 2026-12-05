@@ -286,13 +286,18 @@ async function checkHistoryPosition() {
     const target = page.locator('.film-card:visible').filter({ hasText: 'History fixture 02' }).locator('.poster-link');
     await target.waitFor();
     await target.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-    const before = await page.evaluate(() => scrollY);
     const originalHref = await target.getAttribute('href');
+    // The layout can still shift by a few pixels while posters load. Record the
+    // position at the moment of the click, which is the position the page saves.
+    await page.evaluate(() => document.addEventListener('click', () => { window.scrollAtClick = scrollY; }, { capture: true, once: true }));
     await target.click();
+    const before = await page.evaluate(() => window.scrollAtClick);
     check(new URL(page.url()).searchParams.has('film'), 'The detail anchor opens a real film URL.');
     await page.goBack();
     await page.locator('#film-detail-dialog').waitFor({ state: 'hidden' });
     check(await page.locator('.film-card:visible').filter({ hasText: 'History fixture 02' }).count() === 1, 'Back restores results beyond the first 40 films.');
+    // The page restores its scroll position on the next animation frame. Wait for it.
+    await page.waitForFunction((expected) => Math.abs(scrollY - expected) < 5, before, { timeout: 5000 }).catch(() => {});
     check(Math.abs(await page.evaluate(() => scrollY) - before) < 5, 'Back restores browsing position after closing details.');
     await page.goForward();
     await page.locator('#film-detail-title').waitFor();
@@ -689,6 +694,8 @@ try {
       await page.locator('.film-detail-trigger:visible').first().click();
       await scan(page, 'expanded programme notes');
       await page.locator('#film-detail-close').click();
+      // Wait for the close fade to end. Axe reads a fading dialog as low contrast.
+      await page.locator('#film-detail-dialog').waitFor({ state: 'hidden' });
       await page.locator('#search-input').fill('no matching title 4k9z');
       await scan(page, 'no results');
     }
