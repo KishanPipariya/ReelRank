@@ -1,5 +1,7 @@
 # ReelRank: fresh break-ui audit — 7 November 2026
 
+> **Note:** The screenshots, logs, and measurement files that this report links to are not in Git. Earlier test runs made them.
+
 **Update: all seven findings below are now fixed and verified.** The original audit and before evidence remain below for comparison.
 
 ## Fixes applied and verified

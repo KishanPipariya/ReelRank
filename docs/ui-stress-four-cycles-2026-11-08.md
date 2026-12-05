@@ -1,5 +1,7 @@
 # ReelRank — four sequential break-ui audit/fix cycles
 
+> **Note:** The screenshots, logs, and measurement files that this report links to are not in Git. Earlier test runs made them.
+
 Started 8 November 2026 in GPT-6.1 Sol. Baseline: working tree based on `4de2a8c`, including earlier uncommitted print-text fixes. User authorized exactly four sequential cycles and fixes without additional confirmation. Findings are sent to the parent reviewer before edits. The independent auditor works read-only. No commits are created; the dev-only fixtures/toggle stay available.
 
 ## Iteration 1 — snapshot text boundaries and print theme

@@ -1,5 +1,7 @@
 # ReelRank UI invariant audit, 9 November 2026
 
+> **Note:** The screenshots, logs, and measurement files that this report links to are not in Git. Earlier test runs made them.
+
 Baseline is `c4e3157` plus the R3 and R4 work already present. This pass uses six sequential cycles. Each cycle tests the listed scenarios against the unchanged baseline for that cycle, records failures, applies scoped fixes, and reruns the relevant checks. The field and limit map from the [original audit](ui-stress-report.md#rendered-value-map) and [cross-boundary audit](ui-stress-four-cycles-2026-11-08.md#field-and-limit-map) still applies. Inputs enter through the existing localhost toggle, snapshot and ranking responses, imported preferences, or normal controls.
 
 ## Coverage matrix

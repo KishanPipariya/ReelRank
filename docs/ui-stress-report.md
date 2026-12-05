@@ -1,5 +1,7 @@
 # ReelRank UI stress test — 7 November 2026
 
+> **Note:** The screenshots, logs, and measurement files that this report links to are not in Git. Earlier test runs made them.
+
 Latest: [fresh read-only post-fix audit and remaining findings](ui-stress-retest.md).
 
 Performed with GPT-6.1 Sol using `.agents/skills/break-ui/SKILL.md` and its worst-case catalog. Scope: catalogue summary, featured film, poster cards, table view, search and facet controls, source-list provenance, film details, shared film links, and poster loading. All six findings have now been fixed. The original findings and before screenshots are preserved below; the following verification records the completed changes.

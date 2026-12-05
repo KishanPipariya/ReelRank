@@ -17,6 +17,9 @@ node_modules/
 # Local agent skill bundles are workstation tooling, not site assets.
 /.agents/
 *.csv
+# Generated UI stress-test evidence (screenshots, logs, measurements, PDFs).
+# Reports in docs/*.md stay tracked. Files already tracked in docs/ui-stress/ stay tracked.
+docs/ui-stress/
 # BEGIN generated public ranking sidecars
 web/data/*.csv.gz
 web/data/poster-galleries-*.json

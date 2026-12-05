@@ -1,5 +1,7 @@
 # ReelRank UI stress audit, 9 November 2026
 
+> **Note:** The screenshots, logs, and measurement files that this report links to are not in Git. Earlier test runs made them.
+
 Four audit, fix, and verification cycles from `c4e3157` with the prior uncommitted R3 fixes preserved as the baseline. The lead and independent read-only auditor used the existing localhost toggle and supplied additional cases through snapshot, imported preferences, and normal interaction boundaries. Each finding was reproduced and recorded before editing. The final suite rerun verifies the four cycles together.
 
 ## Iteration 1 · Symbol-only search

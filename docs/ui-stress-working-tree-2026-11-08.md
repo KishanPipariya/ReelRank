@@ -1,5 +1,7 @@
 # ReelRank break-ui audit — current working tree, 8 November 2026
 
+> **Note:** The screenshots, logs, and measurement files that this report links to are not in Git. Earlier test runs made them.
+
 Performed in GPT-6.1 Sol using the break-ui skill. This audits the **working tree based on HEAD `4de2a8c`, including the uncommitted print-text fixes**, not only committed source. All earlier fixes pass their existing checks. **Three additional failures remain.** No product code, test source, development fixture or toggle was modified in this pass; only this fresh report and evidence were added. No commit was created.
 
 ## What broke

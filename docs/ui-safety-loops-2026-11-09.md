@@ -1,5 +1,7 @@
 # ReelRank UI safety checks, 9 November 2026
 
+> **Note:** The screenshots, logs, and measurement files that this report links to are not in Git. Earlier test runs made them.
+
 Baseline `e3ae1e0`. Three focused audit, fix, and verification cycles extended the [invariant matrix](ui-invariant-loop-2026-11-09.md#coverage-matrix) and reused the [field and limit map](ui-stress-report.md#rendered-value-map). The independent read-only audit reproduced adjacent cases with valid fixture data and normal keyboard, browser history, and import actions. Each cycle recorded its failures before the corresponding fixes and passed its targeted tests before work moved on.
 
 | Cycle | Severity | Scenario | Reproduced failure | Fix |

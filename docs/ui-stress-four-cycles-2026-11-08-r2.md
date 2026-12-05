@@ -1,5 +1,7 @@
 # ReelRank — second round of exactly four audit/fix cycles
 
+> **Note:** The screenshots, logs, and measurement files that this report links to are not in Git. Earlier test runs made them.
+
 Baseline: committed HEAD `749ce58`, clean working tree at kickoff. Performed in GPT-6.1 Sol on 8 November 2026 using break-ui, with independent read-only auditing. Each fresh cycle reports its findings to the parent reviewer before edits, then fixes and verifies them before the next cycle. No commits; existing development fixtures/toggle retained.
 
 ## Cycle 1 — media/dialog focus

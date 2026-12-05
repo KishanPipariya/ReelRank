@@ -1,5 +1,7 @@
 # ReelRank break-ui audit — HEAD 84a137a
 
+> **Note:** The screenshots, logs, and measurement files that this report links to are not in Git. Earlier test runs made them.
+
 **Update, 8 November 2026: all four findings are fixed; verification is recorded below.** The original audit and before evidence are retained.
 
 Fresh read-only audit on 7 November 2026, performed in GPT-6.1 Sol using the break-ui skill and catalog. The catalogue, details, filters, media, saved views, sharing and print selection were inspected. **Four additional boundary breaks were reproduced.** The earlier seven fixes still pass their regression checks. Product source, development fixtures and toggle are unchanged; this pass adds only this report and evidence.
