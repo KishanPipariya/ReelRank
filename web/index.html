@@ -92,7 +92,7 @@
           <div class="summary-item"><strong id="list-total"></strong><span id="list-total-label">liked lists scanned</span></div>
           <div class="summary-divider"></div>
           <div class="summary-item"><strong id="unwatched-total"></strong><span>still to watch</span></div>
-          <p class="summary-note">Ranked by how many liked lists include each film</p>
+          <p class="summary-note">Ranked by how many liked lists include each film. Bars compare each count with the highest in view.</p>
           <div class="watch-progress">
             <div class="watch-progress-heading" id="watch-progress-copy"><span id="watch-progress-label">Films watched</span><span><strong id="watched-total"></strong> of <span id="progress-film-total"></span> · <span id="watch-progress-percent"></span></span></div>
             <progress id="watch-progress" max="1" value="0" aria-labelledby="watch-progress-copy"></progress>
@@ -105,7 +105,6 @@
             <p id="top-billed-eyebrow" class="top-billed-context">Highest list counts</p>
           </div>
           <div id="top-billed-feature" class="top-billed-feature"></div>
-          <div id="top-billed-grid" class="top-billed-grid"></div>
         </section>
 
         <section id="collection" class="collection" aria-labelledby="collection-title">
@@ -113,7 +112,6 @@
             <div class="collection-heading" id="collection-controls">
               <div>
                 <h2 id="collection-title" tabindex="-1">Across your lists</h2>
-                <p class="collection-subtitle">Collected from your likes</p>
               </div>
               <div class="collection-tools">
                 <div class="search-box">
@@ -135,9 +133,9 @@
                   <button class="filter-button" type="button" data-filter="watched" aria-pressed="false">Watched <span id="watched-tab-count"></span></button>
                 </div>
                 <details id="catalog-filters" class="catalog-filters">
-                  <summary class="catalog-filters-toggle" aria-label="Refine results">
-                    <span class="catalogue-tools-full-label">Refine results</span>
-                    <span class="catalogue-tools-short-label" aria-hidden="true">Refine</span>
+                  <summary class="catalog-filters-toggle" aria-label="Filters">
+                    <span class="catalogue-tools-full-label">Filters</span>
+                    <span class="catalogue-tools-short-label" aria-hidden="true">Filters</span>
                     <span id="catalog-filter-count" class="catalog-filter-count" hidden></span>
                   </summary>
                   <dialog id="catalog-filter-dialog" class="catalog-filter-dialog" aria-labelledby="catalog-filter-dialog-title">
@@ -192,7 +190,6 @@
                     </section>
                     <details class="more-filters">
                       <summary aria-label="More ways to narrow">More ways to narrow</summary>
-                      <p class="more-filters-note">Open one section at a time to narrow by a specific detail.</p>
                       <div class="more-filter-groups">
                         <details class="more-filter-group" name="more-filter-group">
                           <summary id="source-lists-heading" aria-label="Source lists">Source lists</summary>
@@ -281,7 +278,7 @@
                 </details>
                 <details id="catalogue-tools" class="catalogue-tools-disclosure">
                   <summary class="catalog-filters-toggle" aria-label="Catalogue tools">
-                    <span class="catalogue-tools-full-label">Catalogue tools</span>
+                    <span class="catalogue-tools-full-label">Tools</span>
                     <span class="catalogue-tools-short-label" aria-hidden="true">Tools</span>
                   </summary>
                   <div class="catalogue-tools-panel">
@@ -361,7 +358,6 @@
               <p id="catalogue-data-status" class="catalogue-data-status" role="status" aria-live="polite"></p>
               <button id="retry-ranking-load" class="retry-ranking-load" type="button" hidden>Retry full-catalogue load</button>
               <aside id="programme-note" class="programme-note" aria-label="Summary of this selection" hidden>
-                <span class="programme-note-kicker">In this selection</span>
                 <p id="programme-note-copy"></p>
               </aside>
             </div>
@@ -397,18 +393,12 @@
                     <button id="poster-display-button" class="collection-view-button is-active" type="button" aria-pressed="true">Poster wall</button>
                     <button id="ledger-display-button" class="collection-view-button" type="button" aria-pressed="false">Table view</button>
                   </div>
-                  <span class="score-count-explainer">Each film’s count is the number of liked lists it appears in.</span>
-                  <details class="score-key">
-                    <summary>Score bars</summary>
-                    <p class="score-key-copy">Each film’s bar compares its list appearances with the highest count in the current results.</p>
-                  </details>
                 </div>
               </div>
             </div>
           </section>
           <section class="catalogue-results" aria-label="Catalogue results">
             <div id="status-message" class="status-message" role="status">
-              <span class="status-message-kicker" aria-hidden="true">Catalogue status</span>
               <p id="status-message-copy">Loading your snapshot…</p>
               <div id="empty-result-actions" class="empty-result-actions" hidden>
                 <button id="empty-clear-query" class="clear-search-state" type="button" hidden>Clear search</button>
@@ -443,7 +433,7 @@
 
       <footer class="footer">
         <a class="wordmark footer-wordmark" href="/" aria-label="ReelRank home"><span class="wordmark-mark">R</span> ReelRank</a>
-        <span>Made for the films you haven’t met yet.</span>
+        <span>Ranked from the public Letterboxd lists you like.</span>
         <a class="footer-repo-link" href="https://github.com/KishanPipariya/ReelRank" target="_blank" rel="noreferrer" aria-label="View the ReelRank source code on GitHub, opens in a new tab">Source on GitHub ↗</a>
         <a id="footer-profile-link" href="https://letterboxd.com/" target="_blank" rel="noreferrer" aria-label="Letterboxd profile, opens in a new tab">Letterboxd profile ↗</a>
       </footer>

@@ -1,9 +1,8 @@
 // Page-level behaviour that does not depend on catalogue data:
-// input modality, hero notes, top-billed placement, and the score key popover.
+// input modality, hero notes, and top-billed placement.
 export function bindPageChrome({ elements }) {
   const {
-    topBilled, statusMessage, topBilledMobileLayout, heroCatalogueNotes, scoreKey, scoreKeySummary,
-    scoreKeyCopy
+    topBilled, statusMessage, topBilledMobileLayout, heroCatalogueNotes
   } = elements;
 
   document.addEventListener('keydown', () => {
@@ -30,44 +29,4 @@ export function bindPageChrome({ elements }) {
   }
   placeTopBilledForViewport();
   topBilledMobileLayout.addEventListener('change', placeTopBilledForViewport);
-
-  let scoreKeyPositionFrame = 0;
-  function scheduleScoreKeyPosition() {
-    if (!scoreKey.open || scoreKeyPositionFrame) return;
-    scoreKeyPositionFrame = window.requestAnimationFrame(() => {
-      scoreKeyPositionFrame = 0;
-      if (!scoreKey.open) return;
-      const trigger = scoreKeySummary.getBoundingClientRect();
-      if (trigger.bottom <= 0 || trigger.top >= window.innerHeight) {
-        scoreKey.open = false;
-        return;
-      }
-      const margin = 16;
-      const width = scoreKeyCopy.getBoundingClientRect().width;
-      const left = Math.max(margin, Math.min(trigger.left, window.innerWidth - width - margin));
-      const copyHeight = scoreKeyCopy.getBoundingClientRect().height;
-      const below = trigger.bottom + 8;
-      const preferredTop = below + copyHeight <= window.innerHeight - margin
-        ? below
-        : trigger.top - copyHeight - 8;
-      const maxTop = Math.max(margin, window.innerHeight - copyHeight - margin);
-      const top = Math.max(margin, Math.min(preferredTop, maxTop));
-      scoreKeyCopy.style.left = `${left}px`;
-      scoreKeyCopy.style.top = `${top}px`;
-      scoreKeyCopy.classList.add('is-positioned');
-    });
-  }
-  scoreKey.addEventListener('toggle', () => {
-    if (!scoreKey.open) {
-      scoreKeyCopy.classList.remove('is-positioned');
-      return;
-    }
-    scoreKeyCopy.classList.remove('is-positioned');
-    scheduleScoreKeyPosition();
-  });
-  scoreKey.addEventListener('focusout', (event) => {
-    if (!scoreKey.contains(event.relatedTarget)) scoreKey.open = false;
-  });
-  window.addEventListener('resize', scheduleScoreKeyPosition);
-  document.addEventListener('scroll', scheduleScoreKeyPosition, { capture: true, passive: true });
 }

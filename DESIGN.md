@@ -65,7 +65,7 @@ typography:
     fontWeight: 400
   label:
     fontFamily: "DM Mono, monospace"
-    fontSize: "12px"
+    fontSize: "13px"
     fontWeight: 400
 rounded:
   sm: "2px"
@@ -175,7 +175,7 @@ The palette moves between warm paper and evergreen, using lichen for selected st
 - **Title** (500, 15px, 1.32 line-height): Poster-card titles use Playfair Display and clamp to two lines.
 - **Body** (400, 14px): Supporting copy uses DM Sans; line-height varies by component for compact controls and longer reading.
 - **Control** (400, 16px): Search and editable controls use DM Sans.
-- **Label** (400, 12px): DM Mono carries compact counts, provenance, and filter labels.
+- **Label** (400, 13px): DM Mono carries compact counts, provenance, and filter labels. Explanatory sentences use DM Sans. Type sizes are `rem` values, so they follow the browser text-size setting, and no interface text is smaller than 13px except the decorative stamp (10px).
 
 **The Three-Face Rule.** Keep DM Sans for interface reading and the hero, Playfair Display for editorial headings and film titles, and DM Mono for catalogue data.
 
@@ -183,9 +183,9 @@ The palette moves between warm paper and evergreen, using lichen for selected st
 
 The centered page shell is capped at 1320px with 36px desktop gutters. The masthead is 68px high; the evergreen hero is at least 176px high and pairs its copy with a circular 176px almanac stamp on desktop. The stamp hides below 700px. Short desktop viewports reduce masthead and hero spacing.
 
-The poster wall uses four columns on wide screens, three at 920px and below, and two at 430px and below. Posters keep a 2:3 ratio. The table view presents the same ranking as a ledger. The feature-first page order leads from the hero to the most-listed films, then to the searchable catalogue. On mobile, the shell narrows to 560px with 16px outer gutters; search and filter controls stack into a single-column flow.
+The poster wall uses four columns on wide screens, three at 920px and below, and two at 430px and below. Posters keep a 2:3 ratio. The table view presents the same ranking as a ledger; at 700px and below, each ledger row becomes one card that keeps the list count, title, director, and production in view. The feature-first page order leads from the hero to the most-listed film (rank 1 only; ranks 2 and later sit in the poster wall at the same card size), then to the searchable catalogue. The wall and the table show the same number of films per page. On mobile, the shell narrows to 560px with 16px outer gutters; search and filter controls stack into a single-column flow.
 
-Spacing follows the 4px scale, with a 38px section step and 40px section-end spacing. Most controls have a 44px minimum height; compact in-card filter actions use smaller but explicit hit areas.
+Spacing follows the 4px scale, with a 38px section step and 40px section-end spacing. Most controls have a 44px minimum height. Compact in-card filter actions are at least 32px on fine pointers and 44px on touch screens and at 700px and below. No link or button is smaller than 24px.
 
 ## Elevation & Depth
 

@@ -18,7 +18,6 @@ export function collectElements() {
   const filmLedgerRows = document.querySelector('#film-ledger-rows');
   const topBilled = document.querySelector('#top-billed');
   const topBilledFeature = document.querySelector('#top-billed-feature');
-  const topBilledGrid = document.querySelector('#top-billed-grid');
   const statusMessage = document.querySelector('#status-message');
   const statusMessageCopy = document.querySelector('#status-message-copy');
   const topBilledMobileLayout = window.matchMedia('(max-width: 700px)');
@@ -123,9 +122,6 @@ export function collectElements() {
   const matchingFilmsCount = document.querySelector('#matching-films-count');
   const genreOptionsToggle = document.querySelector('#genre-options-toggle');
   const sourceListOptionsToggle = document.querySelector('#source-list-options-toggle');
-  const scoreKey = document.querySelector('.score-key');
-  const scoreKeySummary = scoreKey.querySelector('summary');
-  const scoreKeyCopy = scoreKey.querySelector('.score-key-copy');
   const topBilledEyebrow = document.querySelector('#top-billed-eyebrow');
   const topBilledTitle = document.querySelector('#top-billed-title');
   const backToFiltersButton = document.querySelector('#back-to-filters');
@@ -158,7 +154,6 @@ export function collectElements() {
     filmLedgerRows,
     topBilled,
     topBilledFeature,
-    topBilledGrid,
     statusMessage,
     statusMessageCopy,
     topBilledMobileLayout,
@@ -257,9 +252,6 @@ export function collectElements() {
     matchingFilmsCount,
     genreOptionsToggle,
     sourceListOptionsToggle,
-    scoreKey,
-    scoreKeySummary,
-    scoreKeyCopy,
     topBilledEyebrow,
     topBilledTitle,
     backToFiltersButton,

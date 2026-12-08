@@ -2,7 +2,7 @@
 export function bindKeyboardShortcuts({ elements, state, actions, catalogueHistory, mobileFilterDialog }) {
   const {
     programmeShareDetails, filmDetailDialog, posterViewerDialog, searchInput, genreFilter, genreFilterTrigger,
-    sourceListFilter, catalogFilters, catalogFiltersTrigger, catalogFilterDialog, scoreKey, scoreKeySummary,
+    sourceListFilter, catalogFilters, catalogFiltersTrigger, catalogFilterDialog,
     catalogueToolsDisclosure
   } = elements;
 
@@ -21,13 +21,6 @@ export function bindKeyboardShortcuts({ elements, state, actions, catalogueHisto
       }
       actions.clearQuery();
       searchInput.blur();
-      return;
-    }
-    if (event.key === 'Escape' && scoreKey.open) {
-      event.preventDefault();
-      const restoreFocus = scoreKey.contains(document.activeElement);
-      scoreKey.open = false;
-      if (restoreFocus) scoreKeySummary.focus();
       return;
     }
     if (event.key === 'Escape' && genreFilter.open && genreFilter.getClientRects().length > 0) {

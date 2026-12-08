@@ -53,7 +53,7 @@ async function checkWorstCase(page, name) {
   await fits(card.locator('.film-year'), `${name}: year`);
   await fits(card.locator('.film-count'), `${name}: appearance count`);
   await fits(card.locator('.film-count strong'), `${name}: complete number`);
-  assert.equal(await card.locator('.film-count strong').textContent(), Number.MAX_SAFE_INTEGER.toLocaleString());
+  assert.equal(await card.locator('.film-count strong').textContent(), Number.MAX_SAFE_INTEGER.toLocaleString('en-US'));
   const tag = card.locator('.genre-tag-long');
   const genre = await tag.getAttribute('title');
   assert.equal(genre.length, 512);
@@ -109,22 +109,8 @@ async function checkMobilePolish(page, width) {
     `${width}px: Browse films targets catalogue search`,
   );
 
-  const grid = page.locator('#top-billed-grid');
-  const rail = await grid.evaluate((element) => ({
-    overflowX: getComputedStyle(element).overflowX,
-    scrollSnapType: getComputedStyle(element).scrollSnapType,
-    touchAction: getComputedStyle(element).touchAction,
-    scrollWidth: element.scrollWidth,
-    clientWidth: element.clientWidth,
-  }));
-  if (width <= 430) {
-    assert.equal(rail.overflowX, 'auto', `${width}px: top-billed cards scroll horizontally`);
-    assert.match(rail.scrollSnapType, /x\s+mandatory/, `${width}px: top-billed cards snap into place`);
-    assert.equal(rail.touchAction, 'auto', `${width}px: browser keeps native touch scrolling`);
-    assert.ok(rail.scrollWidth > rail.clientWidth, `${width}px: next card peeks into the rail`);
-  } else {
-    assert.notEqual(rail.overflowX, 'auto', `${width}px: wider layouts keep the grid`);
-  }
+  assert.equal(await page.locator('#top-billed-grid').count(), 0, `${width}px: only rank 1 is featured, and ranks 2 and 3 sit in the poster wall`);
+  assert.equal(await page.locator('#top-billed .featured-film').count(), 1, `${width}px: the featured film is rank 1`);
 
   const filterTrigger = page.locator('#catalog-filters > summary');
   const filterDialog = page.locator('#catalog-filter-dialog');
@@ -200,7 +186,8 @@ try {
         assert.match(await page.locator('#collection-scope').textContent(), /1 detailed film\./);
         assert.match(await page.locator('#collection-footnote').textContent(), /Browsing 1 ranked film\./);
       }
-      if (mode === '100000') assert.equal(await page.locator('.film-card').count(), 42);
+      // The first page shows 40 films: the featured film plus 39 cards.
+      if (mode === '100000') assert.equal(await page.locator('.film-card').count(), 39);
       console.log(`${profile.name}/${mode}: passed`);
     }
 

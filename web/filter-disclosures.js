@@ -2,7 +2,7 @@
 export function bindFilterDisclosures({ elements, mobileFilterDialog, facetOptions, render }) {
   const {
     genreFilter, genreFilterTrigger, closeGenresButton, sourceListFilter, closeSourceListsButton,
-    catalogFilters, catalogFilterDialog, scoreKey, catalogueToolsDisclosure
+    catalogFilters, catalogFilterDialog, catalogueToolsDisclosure
   } = elements;
 
   document.querySelectorAll('.more-filter-group').forEach((group) => {
@@ -43,7 +43,6 @@ export function bindFilterDisclosures({ elements, mobileFilterDialog, facetOptio
     const eventPath = event.composedPath();
     if (genreFilter.open && !eventPath.includes(genreFilter)) genreFilter.open = false;
     if (sourceListFilter.open && !eventPath.includes(sourceListFilter)) sourceListFilter.open = false;
-    if (scoreKey.open && !eventPath.includes(scoreKey)) scoreKey.open = false;
     if (catalogueToolsDisclosure.open && !eventPath.includes(catalogueToolsDisclosure)) catalogueToolsDisclosure.open = false;
     if (catalogFilters.open && !eventPath.includes(catalogFilters)) catalogFilters.open = false;
     const presetStatusRegion = document.querySelector('#preset-status');

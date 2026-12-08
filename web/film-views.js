@@ -1361,7 +1361,8 @@ function featuredFilmFor(film) {
     backdrop.src = backdropUrl;
     backdrop.alt = '';
     backdrop.setAttribute('aria-hidden', 'true');
-    backdrop.loading = 'lazy';
+    // On wide screens the feature sits above the fold and its backdrop is the largest image, so load it eagerly.
+    backdrop.loading = window.matchMedia('(max-width: 700px)').matches ? 'lazy' : 'eager';
     backdrop.decoding = 'async';
     backdrop.referrerPolicy = 'no-referrer';
     feature.append(backdrop);

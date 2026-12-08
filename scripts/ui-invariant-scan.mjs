@@ -102,7 +102,7 @@ async function inspectHistoryAlias({ context, page, width }) {
     await page.locator('#film-detail-dialog[open]').waitFor();
     assert.equal(await page.locator('#film-detail-position').textContent(), 'Film 1 of 8');
     const url = page.url();
-    assert.equal(new URL(url).searchParams.get('film'), detail.films[0].letterboxd_url);
+    assert.equal(new URL(url).searchParams.get('film'), fixture.films[0].letterboxd_url);
     release();
     await page.waitForFunction(() => document.querySelector('#film-detail-position')?.textContent === 'Film 1 of 9');
     assert.equal(await page.locator('#film-detail-next').isEnabled(), true);
@@ -284,7 +284,7 @@ async function checkLocalMatrix(browser) {
         const cards = await page.locator('.film-card').count();
         if (mode === 'empty') assert.equal(total, '0');
         if (mode === 'one') assert.equal(total, '1');
-        if (mode === '100000') { assert.equal(total, '100,000'); assert.equal(cards, 42); }
+        if (mode === '100000') { assert.equal(total, '100,000'); assert.equal(cards, 39); }
         measurements.push({ width, mode, shown, total, cards });
         if (mode === 'demo' || mode === 'worst') {
           await page.screenshot({ path: `${output}/local-${mode}-${width}.png`, animations: 'disabled' });

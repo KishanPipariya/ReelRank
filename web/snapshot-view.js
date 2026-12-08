@@ -133,7 +133,7 @@ export function createSnapshotView({ elements, store, readPreferences, searchSco
     const remainingFilmCount = Math.max(0, store.rankedTotal - store.films.length);
     searchScope.update(store.films.length);
     collectionScope.textContent = catalogueIndex
-      ? `Search all ${searchableCount} ranked ${searchableFilmNoun} by title, year, original title, director, genre, and source list.`
+      ? 'Search by title, year, original title, director, genre, and source list.'
       : hasFullCatalogue
       ? `Search all ${searchableCount} ranked ${searchableFilmNoun} by title, year, and list. The first ${detailedCount.toLocaleString('en-US')} ${detailedCount === 1 ? 'has' : 'have'} richer details, so searches also match original title, director, and genre. Use Relevance to see closest matches first.`
       : `Search title, year, director, genre, and source lists in ${searchableCount} detailed ${searchableFilmNoun}.`;

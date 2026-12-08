@@ -13,7 +13,7 @@ export function createCatalogueRenderer({
 }) {
   const {
     clearQueryButton, emptyResultActions, emptyClearQuery, emptyClearFilters, emptyEditGenres, selectionEnd,
-    grid, filmLedgerView, filmLedgerRows, topBilled, topBilledFeature, topBilledGrid, statusMessage,
+    grid, filmLedgerView, filmLedgerRows, topBilled, topBilledFeature, statusMessage,
     statusMessageCopy, programmeNote, programmeNoteCopy, searchInput, searchResultPreview,
     searchResultPreviewFilm, searchResultPreviewCount, loadMoreButton, sortSelect, catalogFilters,
     catalogFilterDialog, matchingFilmsCount, topBilledEyebrow, topBilledTitle, clearSearchStateButton
@@ -113,7 +113,6 @@ export function createCatalogueRenderer({
     } else {
       if (state.sort === 'rank') {
         topBilledFeature.replaceChildren(...(highlighted.length ? [getFilmViews().featuredFilmFor(highlighted[0])] : []));
-        topBilledGrid.replaceChildren(...highlighted.slice(1).map((film, index) => cardFor(film, index)));
       }
       grid.replaceChildren(...posterGridItemsFor(shown.slice(highlighted.length)));
     }
@@ -227,8 +226,9 @@ export function createCatalogueRenderer({
     store.currentHighestScore = selection.highestScore;
     const ledgerView = state.view === 'ledger';
     const rankedPosterView = !ledgerView && state.sort === 'rank';
-    const highlighted = rankedPosterView && !query ? matching.slice(0, 3) : [];
-    const shown = matching.slice(0, state.visibleLimit + highlighted.length);
+    // The feature counts toward the visible limit, so the wall and the table show the same number of films.
+    const highlighted = rankedPosterView && !query ? matching.slice(0, 1) : [];
+    const shown = matching.slice(0, state.visibleLimit);
     store.currentShownCount = shown.length;
     store.currentMatchCount = matching.length;
     matchingFilmsCount.textContent = `Showing ${shown.length.toLocaleString('en-US')} of ${matching.length.toLocaleString('en-US')} ${matching.length === 1 ? 'film' : 'films'}`;
@@ -255,11 +255,11 @@ export function createCatalogueRenderer({
         ? `No watched films match ${emptyContext}.`
         : 'No watched films in this snapshot.';
     } else if (matching.length === 0 && query && hasFacetFilters) {
-      statusMessageCopy.textContent = 'No films match this search and the selected filters.';
+      statusMessageCopy.textContent = 'No films match this search and the selected filters. Clear the search or remove a filter.';
     } else if (matching.length === 0 && query) {
       statusMessageCopy.textContent = 'No films match that search. Try another title.';
     } else if (matching.length === 0 && hasFacetFilters) {
-      statusMessageCopy.textContent = 'No films match the selected filters.';
+      statusMessageCopy.textContent = 'No films match the selected filters. Remove a filter to see more films.';
     } else if (matching.length === 0) {
       statusMessageCopy.textContent = 'No films match the current view.';
     }

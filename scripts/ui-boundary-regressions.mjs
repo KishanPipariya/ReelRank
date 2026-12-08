@@ -146,7 +146,7 @@ export async function checkBoundaryRegressions({ openFixture, baseUrl, fixture, 
         const number = score.querySelector('strong');
         return { rowRight: element.getBoundingClientRect().right, scoreRight: score.getBoundingClientRect().right, scoreWidth: score.clientWidth, scoreScroll: score.scrollWidth, numberWidth: number.getBoundingClientRect().width, numberRight: number.getBoundingClientRect().right, text: number.textContent };
       });
-      assert.equal(geometry.text, Number.MAX_SAFE_INTEGER.toLocaleString());
+      assert.equal(geometry.text, Number.MAX_SAFE_INTEGER.toLocaleString('en-US'));
       assert.ok(geometry.numberWidth <= geometry.scoreWidth + 1);
       assert.ok(geometry.scoreScroll <= geometry.scoreWidth + 1);
       assert.ok(geometry.numberRight <= geometry.rowRight + 1);
