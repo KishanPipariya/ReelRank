@@ -94,6 +94,8 @@ The command reads TMDB IDs from Letterboxd film pages. If you set a TMDB API key
 
 Use `--include-local-full` to add metadata for every ranked film. This option requires `TMDB_API_KEY` and can take longer. It creates `web/data/local/snapshot.json` for localhost and uses the full enrichment to build the deployable catalogue index. Git and Vercel ignore the local edition; commit the public index and its detail shards with the snapshot. On localhost, the site uses the public snapshot if the local edition is missing or invalid. If local enrichment fails, the command still updates the public snapshot and reports an error.
 
+The command reuses cached metadata for 30 days for the top 500 films. With `--include-local-full`, it reuses cached film details for 90 days for the rest of the catalogue.
+
 Version 2 snapshots require a `source_lists` URL table and integer `list_ids` on each film. Regenerate earlier snapshots with the current command. The command validates the snapshot before it replaces the current file.
 
 To publish an update, commit the snapshot, the catalogue index it names, the detail shards named by that index, and any updated files named in `poster_gallery_url`, `ranking_csv_url`, and `ranking_gzip_url` together. The snapshot command updates `.gitignore` to keep only the current public ranking and poster gallery sidecars in Git. It removes older ranking and poster gallery sidecars from the Git index but leaves the local files in place. Then deploy the site. GitHub Actions runs quality checks. Snapshot generation is manual.

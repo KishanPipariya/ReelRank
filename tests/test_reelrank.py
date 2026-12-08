@@ -1,6 +1,8 @@
 import json
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Barrier
 
@@ -696,8 +698,6 @@ def test_metadata_resolver_uses_confident_title_match_as_fallback(monkeypatch):
 
 
 def test_metadata_cache_requires_a_recent_enrichment_timestamp():
-    from datetime import datetime, timedelta, timezone
-
     now = datetime.now(timezone.utc)
     entry = {"tmdb_id": 329865, "metadata_details_loaded": True, "metadata_fetched_at": now.isoformat()}
     assert snapshot._metadata_cache_is_fresh(entry, now, needs_details=True)
@@ -705,6 +705,54 @@ def test_metadata_cache_requires_a_recent_enrichment_timestamp():
     assert not snapshot._metadata_cache_is_fresh(entry, now, needs_details=True)
     entry["metadata_fetched_at"] = (now + timedelta(days=365)).isoformat()
     assert not snapshot._metadata_cache_is_fresh(entry, now, needs_details=True)
+
+
+def test_full_snapshot_reuses_catalogue_metadata_beyond_featured_refresh_window(monkeypatch, tmp_path):
+    source_list = "https://letterboxd.com/user/list/favorites/"
+    featured_limit = snapshot.FEATURED_FILM_LIMIT
+    results = [
+        MovieResult(Movie(f"Film {index}", "2016", f"https://letterboxd.com/film/film-{index}/"), 1, [source_list])
+        for index in range(featured_limit + 4)
+    ]
+    now = datetime.now(timezone.utc)
+    entries = {}
+    for index, result in enumerate(results[:-1]):
+        age = {0: 45, featured_limit: 45, featured_limit + 1: 91}.get(index, 1)
+        entries[tmdb._tmdb_metadata_key(result.movie)] = {
+            "tmdb_id": index + 1,
+            "metadata_details_loaded": index != featured_limit + 2,
+            "metadata_poster_gallery_loaded": index < featured_limit,
+            "metadata_fetched_at": (now - timedelta(days=age)).isoformat(),
+            "overview": "Cached overview",
+        }
+
+    monkeypatch.chdir(tmp_path)
+    cache_path = Path(".reelrank-cache/tmdb-film-metadata-v6.json")
+    cache_path.parent.mkdir()
+    tmdb._write_tmdb_metadata_cache(cache_path, entries)
+    monkeypatch.setattr(snapshot, "_load_tmdb_api_key", lambda: "test-key")
+    monkeypatch.setattr(snapshot, "create_http_session", nullcontext)
+    monkeypatch.setattr(snapshot, "fetch_user_list_urls", lambda *_: [source_list])
+    monkeypatch.setattr(snapshot, "rank_movies", lambda *_: results)
+    monkeypatch.setattr(snapshot, "fetch_user_watched_movies", lambda *_: set())
+    monkeypatch.setattr(snapshot, "_fetch_tmdb_movie_genres", lambda *_: {})
+    requests = {}
+
+    def resolve(_client, movie, _api_key, _genre_names, *, fetch_poster_gallery):
+        requests[movie.title] = fetch_poster_gallery
+        index = int(movie.title.split()[-1])
+        return {"tmdb_id": index + 1, "metadata_details_loaded": True}, True, "letterboxd"
+
+    monkeypatch.setattr(snapshot, "resolve_movie_metadata", resolve)
+    full = create_snapshot("user", include_all_metadata=True)
+
+    assert requests == {
+        "Film 0": True,
+        f"Film {featured_limit + 1}": False,
+        f"Film {featured_limit + 2}": False,
+        f"Film {featured_limit + 3}": False,
+    }
+    assert full["films"][featured_limit]["overview"] == "Cached overview"
 
 
 def test_old_metadata_cache_is_ignored(tmp_path):

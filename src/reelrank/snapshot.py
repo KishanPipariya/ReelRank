@@ -29,7 +29,9 @@ from .tmdb import (
     _write_tmdb_metadata_cache,
 )
 
+FEATURED_FILM_LIMIT = 500
 METADATA_CACHE_DAYS = 30
+CATALOGUE_METADATA_CACHE_DAYS = 90
 CATALOGUE_DETAIL_SHARD_COUNT = 128
 
 
@@ -235,6 +237,8 @@ def _metadata_cache_is_fresh(
     now: datetime,
     needs_details: bool,
     needs_poster_gallery: bool = False,
+    *,
+    max_age_days: int = METADATA_CACHE_DAYS,
 ) -> bool:
     if not isinstance(value, dict) or not _is_nonnegative_integer(value.get("tmdb_id")) or not value["tmdb_id"]:
         return False
@@ -252,7 +256,7 @@ def _metadata_cache_is_fresh(
     if timestamp.tzinfo is None or now.tzinfo is None:
         return False
     age = now - timestamp
-    return timedelta(0) <= age <= timedelta(days=METADATA_CACHE_DAYS)
+    return timedelta(0) <= age <= timedelta(days=max_age_days)
 
 
 def _prefer_cached_metadata(
@@ -318,8 +322,7 @@ def create_snapshot(
         if progress and watched_task is not None:
             progress.update(watched_task, description=f"Loaded {len(watched):,} watched films", total=1, completed=1)
 
-        # Resolve movie metadata for the highest-ranked films through TMDB.
-        featured_results = results if include_all_metadata else results[:500]
+        featured_results = results if include_all_metadata else results[:FEATURED_FILM_LIMIT]
         metadata: dict[int, dict | None] = {}
         poster_galleries: dict[str, list[dict[str, str]]] = {}
         tmdb_match_count = 0
@@ -329,27 +332,27 @@ def create_snapshot(
         metadata_task = progress.add_task("Checking cached film metadata", total=len(featured_results)) if progress else None
         for index, result in enumerate(featured_results):
             cache_key = _tmdb_metadata_key(result.movie)
-            if cache_key in tmdb_cache:
-                cached = tmdb_cache[cache_key]
-                if _metadata_cache_is_fresh(
-                    cached,
-                    generated_at,
-                    bool(tmdb_api_key),
-                    bool(tmdb_api_key) and index < 500,
-                ):
-                    metadata[index] = cached
-                    if progress and metadata_task is not None:
-                        progress.advance(metadata_task)
-                else:
-                    missing_metadata.append((index, result, cache_key, cached))
+            cached = tmdb_cache.get(cache_key)
+            featured = index < FEATURED_FILM_LIMIT
+            if _metadata_cache_is_fresh(
+                cached,
+                generated_at,
+                bool(tmdb_api_key),
+                bool(tmdb_api_key) and featured,
+                max_age_days=METADATA_CACHE_DAYS if featured else CATALOGUE_METADATA_CACHE_DAYS,
+            ):
+                metadata[index] = cached
+                if progress and metadata_task is not None:
+                    progress.advance(metadata_task)
             else:
-                missing_metadata.append((index, result, cache_key, None))
+                missing_metadata.append((index, result, cache_key, cached))
 
+        cached_count = len(metadata)
         if progress and metadata_task is not None:
             progress.update(
                 metadata_task,
-                description=f"Enriching film metadata ({len(missing_metadata):,} uncached)",
-                completed=len(metadata),
+                description=f"Enriching film metadata ({cached_count:,} cached, {len(missing_metadata):,} to fetch)",
+                completed=cached_count,
             )
         if missing_metadata:
             genre_names = _fetch_tmdb_movie_genres(client, tmdb_api_key) if tmdb_api_key else {}
@@ -362,7 +365,7 @@ def create_snapshot(
                     result.movie,
                     tmdb_api_key,
                     genre_names,
-                    fetch_poster_gallery=index < 500,
+                    fetch_poster_gallery=index < FEATURED_FILM_LIMIT,
                 )
                 if value is not None:
                     value.update({
@@ -378,7 +381,7 @@ def create_snapshot(
                         keep_cached = _prefer_cached_metadata(
                             cached,
                             value,
-                            bool(tmdb_api_key) and index < 500,
+                            bool(tmdb_api_key) and index < FEATURED_FILM_LIMIT,
                             generated_at,
                         )
                         if keep_cached:
@@ -392,7 +395,10 @@ def create_snapshot(
             _write_tmdb_metadata_cache(tmdb_cache_path, tmdb_cache)
         tmdb_match_count = sum(value is not None for value in metadata.values())
         if progress and metadata_task is not None:
-            progress.update(metadata_task, description=f"Film metadata ready ({tmdb_match_count:,} matches)")
+            progress.update(
+                metadata_task,
+                description=f"Film metadata ready ({tmdb_match_count:,} matches, {cached_count:,} from cache)",
+            )
         if tmdb_api_key and not tmdb_match_count:
             raise ValueError("TMDB did not match any ranked films; the previous demo snapshot was left unchanged")
 
@@ -485,7 +491,7 @@ def create_snapshot(
     return validate_snapshot(snapshot)
 
 
-def public_snapshot_from_full(snapshot: dict, featured_limit: int = 500) -> dict:
+def public_snapshot_from_full(snapshot: dict, featured_limit: int = FEATURED_FILM_LIMIT) -> dict:
     """Return the deployable top-film edition from a fully enriched local snapshot."""
     public_snapshot = {key: value for key, value in snapshot.items()}
     public_snapshot.pop("local_metadata_edition", None)
