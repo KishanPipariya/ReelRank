@@ -32,6 +32,27 @@
 
     <div id="site-shell" class="page-shell" hidden>
       <a class="skip-link" href="#main-content">Skip to main content</a>
+      <div class="wide-artwork wide-artwork-left" aria-hidden="true"><img alt="" decoding="async" referrerpolicy="no-referrer" /></div>
+      <div class="wide-artwork wide-artwork-right" aria-hidden="true"><img alt="" decoding="async" referrerpolicy="no-referrer" /></div>
+      <nav id="wide-section-nav" class="wide-rail wide-section-nav" aria-label="Page sections">
+        <p class="wide-rail-heading">On this page</p>
+        <a href="#hero-title">Overview</a>
+        <a href="#collection-title">Across your lists</a>
+        <div class="wide-section-subnav">
+          <a id="wide-top-films-link" href="#top-billed">Most listed</a>
+        </div>
+        <div class="wide-rail-actions">
+          <p class="wide-rail-heading">Actions</p>
+          <button id="wide-open-filters" type="button">Search and filters</button>
+        </div>
+      </nav>
+      <aside id="wide-selection" class="wide-rail wide-selection" aria-label="Current selection" hidden>
+        <p class="wide-rail-heading">Current selection</p>
+        <p id="wide-match-count" class="wide-match-count"></p>
+        <ul id="wide-filter-list"></ul>
+        <button id="wide-edit-filters" type="button">Edit filters</button>
+        <button id="wide-clear-filters" type="button" hidden>Clear filters</button>
+      </aside>
       <div id="demo-banner" class="demo-banner" role="status" aria-live="polite" hidden>
         <span id="demo-banner-copy"></span>
         <a id="exit-demo-link" href="/">Return to your site</a>
@@ -97,15 +118,6 @@
             <div class="watch-progress-heading" id="watch-progress-copy"><span id="watch-progress-label">Films watched</span><span><strong id="watched-total"></strong> of <span id="progress-film-total"></span> · <span id="watch-progress-percent"></span></span></div>
             <progress id="watch-progress" max="1" value="0" aria-labelledby="watch-progress-copy"></progress>
           </div>
-        </section>
-
-        <section id="top-billed" class="top-billed" aria-labelledby="top-billed-title" hidden>
-          <div class="top-billed-heading">
-            <h2 id="top-billed-title">Most listed</h2>
-            <p id="top-billed-eyebrow" class="top-billed-context">Highest list counts</p>
-          </div>
-          <div id="top-billed-feature" class="top-billed-feature"></div>
-          <div id="top-billed-grid" class="top-billed-grid"></div>
         </section>
 
         <section id="collection" class="collection" aria-labelledby="collection-title">
@@ -399,6 +411,14 @@
             </div>
           </section>
           <section class="catalogue-results" aria-label="Catalogue results">
+            <section id="top-billed" class="top-billed" aria-labelledby="top-billed-title" hidden>
+              <div class="top-billed-heading">
+                <h3 id="top-billed-title">Most listed</h3>
+                <p id="top-billed-eyebrow" class="top-billed-context">Highest list counts</p>
+              </div>
+              <div id="top-billed-feature" class="top-billed-feature"></div>
+              <div id="top-billed-grid" class="top-billed-grid"></div>
+            </section>
             <div id="status-message" class="status-message" role="status">
               <p id="status-message-copy">Loading your snapshot…</p>
               <div id="empty-result-actions" class="empty-result-actions" hidden>

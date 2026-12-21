@@ -1,8 +1,8 @@
 // Page-level behaviour that does not depend on catalogue data:
-// input modality, hero notes, and top-billed placement.
+// input modality and hero notes.
 export function bindPageChrome({ elements }) {
   const {
-    topBilled, statusMessage, topBilledMobileLayout, heroCatalogueNotes
+    topBilledMobileLayout, heroCatalogueNotes
   } = elements;
 
   document.addEventListener('keydown', () => {
@@ -20,13 +20,4 @@ export function bindPageChrome({ elements }) {
   }
   updateHeroCatalogueNotes();
   topBilledMobileLayout.addEventListener('change', updateHeroCatalogueNotes);
-  function placeTopBilledForViewport() {
-    if (topBilledMobileLayout.matches) {
-      document.querySelector('.catalogue-actions').after(topBilled);
-    } else {
-      document.querySelector('.catalogue-results').insertBefore(topBilled, statusMessage);
-    }
-  }
-  placeTopBilledForViewport();
-  topBilledMobileLayout.addEventListener('change', placeTopBilledForViewport);
 }

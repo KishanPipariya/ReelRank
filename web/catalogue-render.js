@@ -1,4 +1,5 @@
 import { filmBatchSize } from './catalogue-pagination.js';
+import { updateWideRails } from './wide-rails.js';
 import { bestRelevanceFilmInChunks, filmYearFor, sortFilmsByRelevanceInChunks, sortFilmsInChunks } from './catalog.js';
 import { languageNameFor, programmeHeadingFor, programmeNoteFor } from './catalogue-text.js';
 import { createDirectorFilmography } from './director-filmography.js';
@@ -230,6 +231,7 @@ export function createCatalogueRenderer({
     const rankedPosterView = !ledgerView && state.sort === 'rank';
     // The top-billed films count toward the visible limit, so the wall and the table show the same number of films.
     const highlighted = rankedPosterView && !query ? matching.slice(0, 3) : [];
+    updateWideRails({ state, query, matchingCount: matching.length, sources: store.availableSourceLists, hasActiveSelection, hasTopFilms: highlighted.length > 0, films: store.films });
     const shown = matching.slice(0, state.visibleLimit);
     store.currentShownCount = shown.length;
     store.currentMatchCount = matching.length;

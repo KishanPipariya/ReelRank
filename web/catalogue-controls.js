@@ -8,7 +8,7 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
     catalogFilters, catalogFilterDialog, mobileFilterCloseButton, clearSearchStateButton
   } = elements;
 
-  function resetCatalogView({ clearQueryText = false } = {}) {
+  function resetCatalogView({ clearQueryText = false, focusSearch = true } = {}) {
     catalogueHistory.cancelPendingSearchUpdate();
     genreSearchInput.value = '';
     sourceListSearch.value = '';
@@ -31,8 +31,10 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
     state.decade = '';
     state.runtime = '';
     actions.commitCatalogueChange();
-    if (catalogFilterDialog.open) mobileFilterCloseButton.focus({ preventScroll: true });
-    else searchInput.focus();
+    if (focusSearch) {
+      if (catalogFilterDialog.open) mobileFilterCloseButton.focus({ preventScroll: true });
+      else searchInput.focus();
+    }
   }
 
   function bind() {

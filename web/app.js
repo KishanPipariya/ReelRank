@@ -1,4 +1,5 @@
 import { initialFilmLimit } from './catalogue-pagination.js';
+import { bindWideRails } from './wide-rails.js';
 import { createBackToFilters } from './back-to-filters.js';
 import { createCatalogueActions } from './catalogue-actions.js';
 import { createCatalogueControls } from './catalogue-controls.js';
@@ -29,6 +30,11 @@ import { parseUrlState } from './url-state.js';
 
 const elements = collectElements();
 bindPageChrome({ elements });
+bindWideRails({
+  filters: elements.catalogFilters,
+  searchInput: elements.searchInput,
+  clearFilters: () => catalogueControls.resetCatalogView({ focusSearch: false }),
+});
 
 const store = createCatalogueStore();
 const preferences = createLocalPreferences();
