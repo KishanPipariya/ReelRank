@@ -156,7 +156,7 @@ export function entryMetadata(historyState, visibleLimit, scrollY) {
   return { ...previous, reelrank: { ...(previous.reelrank || {}), visibleLimit, scrollY } };
 }
 
-export function createFilmNavigation({ browserWindow, getState, getFilms, getDialog, openDetails, dismissPosterViewer, restoreCatalogue, findTrigger, collectionTitle }) {
+export function createFilmNavigation({ browserWindow, getState, getFilms, getDialog, openDetails, dismissPosterViewer, restoreCatalogue, findTrigger, collectionTitle, revealFilm }) {
   let activeFilm = null;
   let clickedTrigger = null;
   let triggerFilm = null;
@@ -164,6 +164,16 @@ export function createFilmNavigation({ browserWindow, getState, getFilms, getDia
   let historyCloseCount = 0;
   let historyRender;
   let scrollTimer;
+  let showTarget = false;
+
+  async function showInCatalogue(film) {
+    if (!await revealFilm(film) || !getDialog().open) return;
+    clickedTrigger = null;
+    triggerFilm = film;
+    triggerKind = 'film-detail-trigger';
+    showTarget = true;
+    getDialog().close();
+  }
 
   function rememberPosition() {
     const state = getState();
@@ -224,6 +234,8 @@ export function createFilmNavigation({ browserWindow, getState, getFilms, getDia
     const trigger = clickedTrigger;
     const film = triggerFilm;
     const kind = triggerKind;
+    const scrollToTarget = showTarget;
+    showTarget = false;
     clickedTrigger = null;
     triggerFilm = null;
     triggerKind = '';
@@ -231,7 +243,7 @@ export function createFilmNavigation({ browserWindow, getState, getFilms, getDia
       const opener = trigger?.isConnected && trigger.getClientRects().length ? trigger : (film && findTrigger(film, kind));
       const target = opener || collectionTitle();
       target.focus({ preventScroll: true });
-      if (!opener) target.scrollIntoView({ behavior: 'auto', block: 'start' });
+      if (!opener || scrollToTarget) target.scrollIntoView({ behavior: 'auto', block: 'start' });
     }
     if (historyClosed) {
       const closedUrl = browserWindow.location.href;
@@ -267,5 +279,5 @@ export function createFilmNavigation({ browserWindow, getState, getFilms, getDia
     scrollTimer = browserWindow.setTimeout(rememberPosition, 120);
   }, { passive: true });
 
-  return { openFromUi, restoreFromUrl, handleDialogClose, handlePopState, updateFilmUrl, rememberPosition };
+  return { openFromUi, restoreFromUrl, handleDialogClose, handlePopState, updateFilmUrl, rememberPosition, showInCatalogue };
 }

@@ -80,7 +80,10 @@ const catalogueHistory = createCatalogueHistory({
 const catalogueActions = createCatalogueActions({
   elements, state, sourceLabels, catalogueHistory, savePreferences, syncControls, render,
 });
-const directorFilter = createDirectorFilter({ state, store, toggleDirector: catalogueActions.toggleDirector });
+const directorFilter = createDirectorFilter({
+  state, store, searchInput: elements.searchInput, toggleDirector: catalogueActions.toggleDirector,
+  countDirectors: (...args) => catalogueQuery.countDirectors(...args),
+});
 const catalogueQuery = createCatalogueQuery({ elements, state, store, sourceLabels });
 const facetOptions = createFacetOptions({
   elements,
@@ -124,7 +127,13 @@ const fragments = createFilmFragments({
   getFilmDetailUrl: catalogueHistory.currentFilmDetailUrl,
 });
 const programmeControls = createProgrammeControls({ elements, state, store, catalogueQuery });
-const backToFilters = createBackToFilters({ elements, state, store });
+const backToFilters = createBackToFilters({
+  elements, state, store,
+  openMobileFilters: () => {
+    elements.catalogFilters.open = true;
+    mobileFilterDialog.open();
+  },
+});
 const mobileFilterDialog = createMobileFilterDialog({
   elements, state, lockModalScroll, unlockModalScroll, render, resetCatalogView: () => catalogueControls.resetCatalogView(),
 });
@@ -159,6 +168,15 @@ const posterChoices = createPosterChoices({
 const filmDetail = createFilmDetail({
   elements, state, store, fragments, actions: catalogueActions, posterChoices, catalogueHistory,
   lockModalScroll, unlockModalScroll,
+  revealFilm: async (film) => {
+    const index = store.currentMatchingFilms.indexOf(film);
+    if (index < 0) return false;
+    if (index >= state.visibleLimit) {
+      state.visibleLimit = index + 1;
+      await render();
+    }
+    return true;
+  },
 });
 const catalogueControls = createCatalogueControls({
   elements, state, actions: catalogueActions, catalogueHistory, facetOptions, render, getFilmNavigation, mobileFilterDialog,

@@ -988,3 +988,28 @@ test('search finds and prioritizes titles with omitted internal punctuation', ()
   assert.equal(matchesFilm(film, { query: 'jeanpierre' }), true);
   assert.equal(relevanceScore(film, 'jeanpierre'), 2);
 });
+
+test('relevance prefers whole title words over title substrings and director matches', () => {
+  const whole = { title: 'Up in the Air' };
+  const substring = { title: 'Superman' };
+  const director = { title: 'Another Film', directors: ['Lupino'] };
+  assert.ok(relevanceScore(whole, 'up') < relevanceScore(substring, 'up'));
+  assert.ok(relevanceScore(substring, 'up') < relevanceScore(director, 'up'));
+  assert.ok(relevanceScore({ title: 'A Film' }, 'a') < relevanceScore({ title: 'Heart' }, 'a'));
+});
+
+test('runtime and list sorts keep unknown runtimes last and use rank for ties', () => {
+  const short = { title: 'Short', runtime_minutes: 80, liked_in: 4 };
+  const long = { title: 'Long', runtime_minutes: 140, liked_in: 8 };
+  const unknown = { title: 'Unknown', runtime_minutes: null, liked_in: 0 };
+  const tied = { title: 'Tied', runtime_minutes: 80, liked_in: 4 };
+  const ranks = new Map([[short, 0], [long, 1], [tied, 2], [unknown, 3]]);
+  const sorted = (sort) => [unknown, tied, long, short].sort((a, b) => compareFilms(a, b, sort, ranks));
+  assert.deepEqual(sorted('runtime-shortest'), [short, tied, long, unknown]);
+  assert.deepEqual(sorted('runtime-longest'), [long, short, tied, unknown]);
+  assert.deepEqual(sorted('lists-most'), [long, short, tied, unknown]);
+  assert.deepEqual(sorted('lists-fewest'), [unknown, short, tied, long]);
+  for (const sort of ['runtime-shortest', 'runtime-longest', 'lists-most', 'lists-fewest']) {
+    assert.equal(parseUrlState('?sort=' + sort).sort, sort);
+  }
+});

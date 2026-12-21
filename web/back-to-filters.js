@@ -3,7 +3,7 @@ import { sourceListLabel } from './source-list-label.js';
 import { bindLedgerHeading } from './ledger-heading.js';
 
 // The "Back to filters" shortcuts and the ledger overflow hint.
-export function createBackToFilters({ elements, state, store }) {
+export function createBackToFilters({ elements, state, store, openMobileFilters }) {
   const { filmLedgerView, searchInput, sortSelect, backToFiltersButton, ledgerBackToFiltersButton } = elements;
 
   function updateBackToFiltersVisibility() {
@@ -64,6 +64,11 @@ export function createBackToFilters({ elements, state, store }) {
   }
 
   function returnToFilters(event) {
+    if (elements.mobileFilterLayout.matches) {
+      event.stopPropagation();
+      openMobileFilters();
+      return;
+    }
     searchInput.focus({ preventScroll: true });
     searchInput.closest('.search-box').scrollIntoView({
       behavior: 'instant',

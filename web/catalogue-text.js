@@ -93,5 +93,11 @@ export function programmeHeadingFor({ state, query, matching, searchText, source
   if (state.sort === 'year-newest') return { eyebrow: 'Sorted by year', title: 'Newest first' };
   if (state.sort === 'year-oldest') return { eyebrow: 'Sorted by year', title: 'Oldest first' };
   if (state.sort === 'title') return { eyebrow: 'Sorted by title', title: 'A–Z' };
+  if (state.sort === 'runtime-shortest' || state.sort === 'runtime-longest') {
+    return { eyebrow: 'Sorted by running time', title: state.sort === 'runtime-shortest' ? 'Shortest first' : 'Longest first' };
+  }
+  if (state.sort === 'lists-most' || state.sort === 'lists-fewest') {
+    return { eyebrow: 'Sorted by list appearances', title: state.sort === 'lists-most' ? 'Most listed first' : 'Least listed first' };
+  }
   return { eyebrow: 'Current selection', title: `${matching.length.toLocaleString('en-US')} ${matching.length === 1 ? 'film' : 'films'}` };
 }

@@ -113,10 +113,12 @@ export function updateWideRails({ state, query, matchingCount, sources, hasActiv
   document.querySelector('#wide-top-films-link').hidden = !hasTopFilms;
   requestAnimationFrame(updateSectionLocation);
   const panel = document.querySelector('#wide-selection');
-  if (!hasActiveSelection && panel.contains(document.activeElement)) {
+  if (!hasActiveSelection && document.querySelector('#wide-filter-list').contains(document.activeElement)) {
     document.querySelector('#wide-open-filters').focus({ preventScroll: true });
   }
-  panel.hidden = !hasActiveSelection;
+  panel.hidden = false;
+  document.querySelector('#wide-filter-list').hidden = !hasActiveSelection;
+  document.querySelector('#wide-match-count').textContent = `${matchingCount.toLocaleString('en-US')} matching ${matchingCount === 1 ? 'film' : 'films'}`;
   document.querySelector('#wide-clear-filters').hidden = !(state.filter !== 'all'
     || state.genres.length || state.directors.length || state.sourceLists.length
     || state.country || state.language || state.decade !== '' || state.runtime);
@@ -133,7 +135,6 @@ export function updateWideRails({ state, query, matchingCount, sources, hasActiv
     state.decade !== '' ? [state.decade + 's', () => actions.setDecade('')] : null,
     state.runtime ? [state.runtime === 'under-90' ? 'Under 90 min' : state.runtime === '90-120' ? '90–120 min' : 'Over 120 min', () => actions.setRuntime('')] : null,
   ].filter(Boolean);
-  document.querySelector('#wide-match-count').textContent = `${matchingCount.toLocaleString('en-US')} matching ${matchingCount === 1 ? 'film' : 'films'}`;
   const list = document.querySelector('#wide-filter-list');
   const key = JSON.stringify(entries.map(([label]) => label));
   if (list.dataset.selection === key) return;

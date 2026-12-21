@@ -1,7 +1,9 @@
 import { canonicalLanguageCode } from './language-label.js';
 
 const validFilters = new Set(['all', 'unwatched', 'watched']);
-const validSorts = new Set(['rank', 'title', 'year-newest', 'year-oldest', 'relevance']);
+export const supportedSorts = ['rank', 'title', 'year-newest', 'year-oldest', 'relevance',
+  'runtime-shortest', 'runtime-longest', 'lists-most', 'lists-fewest'];
+const validSorts = new Set(supportedSorts);
 const validViews = new Set(['posters', 'ledger']);
 const validRuntimes = new Set(['under-90', '90-120', 'over-120']);
 // Leave room for a film-detail identifier or an explicit shared-view value.

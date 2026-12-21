@@ -1,4 +1,4 @@
-import { normalizeViewFacets } from './url-state.js';
+import { normalizeViewFacets, supportedSorts } from './url-state.js';
 
 export const savedViewLimit = 100;
 
@@ -26,7 +26,7 @@ export function validatePreferences(value) {
       && preset.name.trim() && preset.name.length <= 48 && saved && typeof saved === 'object' && !Array.isArray(saved)
       && (saved.query === undefined || typeof saved.query === 'string')
       && (saved.filter === undefined || ['all', 'watched', 'unwatched'].includes(saved.filter))
-      && (saved.sort === undefined || ['rank', 'title', 'year-newest', 'year-oldest', 'relevance'].includes(saved.sort))
+      && (saved.sort === undefined || supportedSorts.includes(saved.sort))
       && (saved.view === undefined || ['posters', 'ledger'].includes(saved.view))
       && ['genres', 'directors', 'sourceLists'].every((key) => saved[key] === undefined || (Array.isArray(saved[key]) && saved[key].every((item) => typeof item === 'string')))
       && (saved.country === undefined || typeof saved.country === 'string')

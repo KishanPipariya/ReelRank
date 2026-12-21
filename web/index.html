@@ -409,8 +409,16 @@
                         <option value="year-newest">Newest first</option>
                         <option value="year-oldest">Oldest first</option>
                       </optgroup>
+                      <optgroup label="Running time">
+                        <option value="runtime-shortest">Shortest first</option>
+                        <option value="runtime-longest">Longest first</option>
+                      </optgroup>
+                      <optgroup label="List appearances">
+                        <option value="lists-most">Most listed first</option>
+                        <option value="lists-fewest">Least listed first</option>
+                      </optgroup>
                     </select>
-                    <span id="sort-help" class="sr-only">Relevance sorts search results by match. Title A to Z ignores a leading “The”.</span>
+                    <span id="sort-help" class="sr-only">Rank orders ranked films by list appearances, then title. Relevance sorts by search match. Title A to Z ignores a leading “The”. Unknown running times appear last.</span>
                   </label>
                   <div class="collection-view-control" role="group" aria-label="Choose film layout">
                     <button id="poster-display-button" class="collection-view-button is-active" type="button" aria-pressed="true">Poster wall</button>

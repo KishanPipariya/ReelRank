@@ -11,7 +11,7 @@ import { registerBackdropDismiss } from './modal-dialogs.js';
 // Wires the film detail dialog, the poster viewer, and film navigation to the catalogue.
 export function createFilmDetail({
   elements, state, store, fragments, actions, posterChoices, catalogueHistory,
-  lockModalScroll, unlockModalScroll,
+  lockModalScroll, unlockModalScroll, revealFilm,
 }) {
   const {
     filmDetailDialog, filmDetailContent, filmDetailClose, posterViewerDialog, posterViewerTitle,
@@ -68,6 +68,7 @@ export function createFilmDetail({
     onFilmDetailChange: (film) => {
       filmNavigation.updateFilmUrl(film);
     },
+    showInCatalogue: (film) => filmNavigation.showInCatalogue(film),
     getFilmShareUrl: (film) => {
       if (isLocalDevHost() && selectedDevDataMode() && selectedDevDataMode() !== 'demo') {
         return { url: '', shareable: false, localFixture: true, omitted: [] };
@@ -87,6 +88,7 @@ export function createFilmDetail({
     getCurrentMatchingFilms: () => store.currentMatchingFilms,
   });
   filmNavigation = createFilmNavigation({
+    revealFilm,
     browserWindow: window,
     getState: () => state,
     getFilms: () => store.films,

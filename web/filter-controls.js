@@ -122,7 +122,7 @@ export function createFilterControls({ state, sources, elements, actions }) {
     const query = elements.searchInput.value.trim();
     elements.mobileFilterActiveFilters.hidden = selectedFilterCount === 0 && !query;
     if (query) {
-      appendFacetChip(elements.mobileFilterActiveFilters, `Search: ${query}`, 'Clear search',
+      appendFacetChip(elements.mobileFilterActiveFilters, `Clear search: ${query}`, 'Clear search',
         () => actions.clearQuery({ focus: false }));
     }
     if (state.filter !== 'all') {

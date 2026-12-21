@@ -23,7 +23,9 @@ export function createMobileFilterDialog({ elements, state, lockModalScroll, unl
     if (count === 0) {
       zeroHint.textContent = state.genres.length > 1
         ? 'No films match. Films must match every selected genre. Remove a genre, search term, or other filter to broaden the results.'
-        : 'No films match. Clear the search or remove a filter to broaden the results.';
+        : elements.searchInput.value.trim()
+          ? 'No films match. Use Clear search above or remove a selected filter to broaden the results.'
+          : 'No films match. Remove a selected filter to broaden the results.';
     }
     const formattedCount = count.toLocaleString('en-US');
     mobileFilterShowResultsButton.textContent = `Show ${formattedCount} ${count === 1 ? 'film' : 'films'}`;

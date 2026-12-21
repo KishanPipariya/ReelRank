@@ -82,6 +82,7 @@ export function createFilmViews(dependencies) {
     resetPosterChoice,
     hasPosterChoice,
     onFilmDetailChange,
+    showInCatalogue,
     getFilmShareUrl,
   } = dependencies;
 let detailFilm = null;
@@ -1153,6 +1154,14 @@ function renderFilmDetails(film, retainFocus = false) {
   }
   const links = document.createElement('div');
   links.className = 'film-detail-links';
+  if (getCurrentMatchingFilms().includes(film)) {
+    const show = document.createElement('button');
+    show.type = 'button';
+    show.className = 'film-detail-external-link';
+    show.textContent = 'Show in catalogue';
+    show.addEventListener('click', () => { void showInCatalogue(film); });
+    links.append(show);
+  }
   const tmdbUrl = safeUrl(film.tmdb_url, ['themoviedb.org']);
   if (tmdbUrl) links.append(makeLink('Film data on TMDB ↗', tmdbUrl, 'film-detail-external-link'));
   const letterboxdUrl = safeUrl(film.letterboxd_url, ['letterboxd.com']);

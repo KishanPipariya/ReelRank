@@ -182,6 +182,19 @@ export function compareFilms(left, right, sort, rankByFilm) {
   const leftRank = rankByFilm.get(left) ?? 0;
   const rightRank = rankByFilm.get(right) ?? 0;
   if (sort === 'title') return compareAlphabeticallyIgnoringThe(left.title, right.title) || leftRank - rightRank;
+  if (sort === 'runtime-shortest' || sort === 'runtime-longest') {
+    const runtime = (film) => Number.isInteger(Number(film.runtime_minutes)) && Number(film.runtime_minutes) > 0
+      ? Number(film.runtime_minutes) : null;
+    const a = runtime(left);
+    const b = runtime(right);
+    if ((a === null) !== (b === null)) return a === null ? 1 : -1;
+    return (sort === 'runtime-shortest' ? a - b : b - a) || leftRank - rightRank;
+  }
+  if (sort === 'lists-most' || sort === 'lists-fewest') {
+    const a = Number(left.liked_in) || 0;
+    const b = Number(right.liked_in) || 0;
+    return (sort === 'lists-most' ? b - a : a - b) || leftRank - rightRank;
+  }
   if (sort === 'year-newest' || sort === 'year-oldest') {
     const leftYear = filmYearNumberFor(left);
     const rightYear = filmYearNumberFor(right);
@@ -236,10 +249,15 @@ function relevanceScoreForContext(film, { normalizedQuery, terms, literal, rawQu
     if (yearlessTitleScore !== null && normalizedTitles.includes(withoutYear)) return yearlessTitleScore;
   }
   const meaningfulTerms = terms.filter((term) => term.length >= 3);
+  const wordTerms = terms.filter((term) => !/^\d{4}$/.test(term));
+  if (wordTerms.length && wordTerms.every((term) => term.length >= 1)
+    && normalizedTitles.some((value) => wordTerms.every((term) => value.split(' ').includes(term)))) return 1;
+  if (wordTerms.length && wordTerms.every((term) => term.length >= 2)
+    && normalizedTitles.some((value) => wordTerms.every((term) => value.includes(term)))) return 1.5;
   if (meaningfulTerms.length && titleValues.some((value) => internalSearchPunctuation.test(value)
-    && meaningfulTerms.every((term) => joinedSearchText(value).includes(term)))) return 1;
+    && meaningfulTerms.every((term) => joinedSearchText(value).includes(term)))) return 1.5;
   if ([title, letterboxdTitle, originalTitle].some((value) => value && withoutYear && value === withoutYear)) return 1;
-  if ([title, letterboxdTitle, originalTitle].some((value) => value && meaningfulTerms.some((term) => value.includes(term)))) return 1;
+  if ([title, letterboxdTitle, originalTitle].some((value) => value && meaningfulTerms.some((term) => value.includes(term)))) return 1.5;
   const directorTerms = terms.filter((term) => !yearTerms.includes(term) && term.length >= 3);
   if (directorTerms.length && Array.isArray(film.directors)
     && film.directors.some((value) => internalSearchPunctuation.test(value)

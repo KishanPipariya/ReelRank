@@ -116,6 +116,19 @@ export function createCatalogueQuery({ elements, state, store, sourceLabels }) {
     return true;
   }
 
+  async function countDirectors(query, isCurrentRequest) {
+    const filters = { ...catalogueFiltersFor(query), directors: [] };
+    const watch = state.filter;
+    const counts = new Map();
+    const complete = await scanCatalogue((film) => {
+      if (!matchesWatchFilter(film, watch) || !matchesCatalogueFilm(film, filters)) return;
+      for (const director of new Set(Array.isArray(film.directors) ? film.directors : [])) {
+        if (typeof director === 'string' && director.trim()) counts.set(director, (counts.get(director) || 0) + 1);
+      }
+    }, isCurrentRequest);
+    return complete ? counts : null;
+  }
+
   return {
     largeCatalogueMatchKey,
     createCatalogueSelectionFor,
@@ -125,6 +138,7 @@ export function createCatalogueQuery({ elements, state, store, sourceLabels }) {
     compareFilms,
     findLargeCatalogueMatches,
     updateLargeFacetCounts,
+    countDirectors,
     resetSearchCache,
   };
 }
