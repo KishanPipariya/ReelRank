@@ -5,6 +5,19 @@ import { safeUrl } from './safe-url.js';
 let artworkMedia;
 let reducedTransparency;
 let artworkFilms = null;
+let resizeFrame = 0;
+
+// Backdrops cover a tall panel, so height can determine the required width.
+export function decorativeBackdropUrl(url, panelWidth, panelHeight, pixelRatio = 1) {
+  const safe = safeUrl(url, ['image.tmdb.org']);
+  if (!safe) return '';
+  const parsed = new URL(safe);
+  const match = parsed.hostname === 'image.tmdb.org' && parsed.pathname.match(/^\/t\/p\/(?:w\d+|original)(\/[^/]+)$/);
+  if (!match) return safe;
+  const requiredWidth = Math.max(panelWidth, panelHeight * 16 / 9) * pixelRatio;
+  const size = requiredWidth <= 780 ? 'w780' : requiredWidth <= 1280 ? 'w1280' : 'original';
+  return `https://image.tmdb.org/t/p/${size}${match[1]}`;
+}
 
 function updateArtwork() {
   const panels = [...document.querySelectorAll('.wide-artwork')];
@@ -19,7 +32,10 @@ function updateArtwork() {
   }
   panels.forEach((panel, index) => {
     const image = panel.querySelector('img');
-    const url = urls[index] || '';
+    const panelWidth = Math.max(0, (window.innerWidth - 1320) / 2 - 200);
+    const url = urls[index]
+      ? decorativeBackdropUrl(urls[index], panelWidth, window.innerHeight, window.devicePixelRatio || 1)
+      : '';
     if ((image.getAttribute('src') || '') === url) return;
     panel.classList.remove('is-loaded');
     if (url) image.src = url;
@@ -36,6 +52,13 @@ export function bindWideRails({ filters, searchInput, clearFilters }) {
   });
   artworkMedia.addEventListener('change', updateArtwork);
   reducedTransparency.addEventListener('change', updateArtwork);
+  window.addEventListener('resize', () => {
+    if (resizeFrame || !artworkMedia.matches) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      updateArtwork();
+    });
+  });
   function openFilters() {
     // Wait for the document's outside-click handler to finish.
     requestAnimationFrame(() => {

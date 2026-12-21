@@ -14,6 +14,7 @@ import { duplicateFilmographyLabels } from '../web/director-filmography.js';
 import { filmYearDetailsFor } from '../web/film-views.js';
 import { normalizePercentEncoding, sourceListLabelForUrl, sourceListLabelsForUrls } from '../web/source-list-label.js';
 import { sourceListsBySize } from '../web/source-lists.js';
+import { decorativeBackdropUrl } from '../web/wide-rails.js';
 import { canonicalLanguageCode, languageLabel } from '../web/language-label.js';
 import { countLanguages } from '../web/facet-counts.js';
 import { createLocalPreferences, parsePresetImport } from '../web/local-preferences.js';
@@ -26,6 +27,14 @@ test('source lists use ascending catalogue size and alphabetical ties', () => {
   const counts = new Map([['z', 1], ['b', 2], ['a', 2], ['large', 100]]);
   assert.deepEqual(sourceListsBySize(urls, counts, (a, b) => a.localeCompare(b)), ['z', 'a', 'b', 'large', 'unknown']);
   assert.deepEqual(urls, ['z', 'b', 'a', 'unknown', 'large']);
+});
+
+test('decorative backdrops account for panel height and pixel density', () => {
+  const url = 'https://image.tmdb.org/t/p/w780/backdrop.jpg';
+  assert.equal(decorativeBackdropUrl(url, 400, 400), url);
+  assert.equal(decorativeBackdropUrl(url, 400, 650), 'https://image.tmdb.org/t/p/w1280/backdrop.jpg');
+  assert.equal(decorativeBackdropUrl(url, 400, 650, 2), 'https://image.tmdb.org/t/p/original/backdrop.jpg');
+  assert.equal(decorativeBackdropUrl('https://example.com/t/p/w780/backdrop.jpg', 400, 650), '');
 });
 
 test('symbol-only searches match literal symbols and ignore emoji presentation selectors', () => {

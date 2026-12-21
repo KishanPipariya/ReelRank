@@ -16,6 +16,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 from rich.progress import Progress
 
+from .artwork import select_distinct_backdrops
 from .fileio import atomic_write_bytes, atomic_write_text
 from .http import ThreadLocalSessionPool, create_http_session
 from .letterboxd import _username_url, fetch_user_list_urls, fetch_user_watched_movies, movie_is_watched, rank_movies
@@ -402,6 +403,7 @@ def create_snapshot(
         if tmdb_api_key and not tmdb_match_count:
             raise ValueError("TMDB did not match any ranked films; the previous demo snapshot was left unchanged")
 
+    selected_backdrops = select_distinct_backdrops(metadata, tmdb_api_key, progress)
     films = []
     records_task = progress.add_task("Building snapshot records", total=len(featured_results)) if progress else None
     for index, result in enumerate(featured_results):
@@ -429,7 +431,7 @@ def create_snapshot(
                 "letterboxd_year": movie.year,
                 "letterboxd_url": movie.uri,
                 "poster_url": tmdb.get("poster_url") or movie.poster_url,
-                "backdrop_url": tmdb.get("backdrop_url", ""),
+                "backdrop_url": selected_backdrops.get(index, tmdb.get("backdrop_url", "")),
                 "overview": tmdb.get("overview", ""),
                 "tmdb_id": tmdb.get("tmdb_id"),
                 "tmdb_url": tmdb.get("tmdb_url", ""),
