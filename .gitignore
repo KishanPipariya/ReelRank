@@ -23,8 +23,8 @@ docs/ui-stress/
 # BEGIN generated public ranking sidecars
 web/data/*.csv.gz
 web/data/poster-galleries-*.json
-!web/data/poster-galleries-20261113T163220Z-c7ccdffc20e0.json
-!web/data/ranking-20261113T163220Z-5c7aac085816.csv
-!web/data/ranking-20261113T163220Z-5c7aac085816.csv.gz
+!web/data/poster-galleries-20261221T065839Z-4eabd8d946c7.json
+!web/data/ranking-20261221T065839Z-6124a5902e05.csv
+!web/data/ranking-20261221T065839Z-6124a5902e05.csv.gz
 # END generated public ranking sidecars
 .DS_Store
