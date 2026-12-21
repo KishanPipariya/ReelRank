@@ -5,10 +5,10 @@ export const savedViewLimit = 100;
 export const preferenceKey = 'reelrank.preferences.v1';
 export const preferenceUndoKey = 'reelrank.preferences.undo.v1';
 
-const presetStateKeys = ['query', 'filter', 'sort', 'view', 'genres', 'directors', 'sourceLists', 'country', 'language', 'decade', 'runtime'];
+const presetStateKeys = ['query', 'filter', 'sort', 'view', 'genres', 'directors', 'sourceLists', 'sourceListMode', 'country', 'language', 'decade', 'runtime'];
 
 function cleanPresetState(saved) {
-  const clean = { query: '', filter: 'all', sort: 'rank', view: 'posters', genres: [], directors: [], sourceLists: [], country: '', language: '', decade: '', runtime: '' };
+  const clean = { query: '', filter: 'all', sort: 'rank', view: 'posters', genres: [], directors: [], sourceLists: [], sourceListMode: 'any', country: '', language: '', decade: '', runtime: '' };
   presetStateKeys.forEach((key) => { if (Object.hasOwn(saved, key)) clean[key] = saved[key]; });
   return { ...clean, ...normalizeViewFacets(clean) };
 }
@@ -29,6 +29,7 @@ export function validatePreferences(value) {
       && (saved.sort === undefined || supportedSorts.includes(saved.sort))
       && (saved.view === undefined || ['posters', 'ledger'].includes(saved.view))
       && ['genres', 'directors', 'sourceLists'].every((key) => saved[key] === undefined || (Array.isArray(saved[key]) && saved[key].every((item) => typeof item === 'string')))
+      && (saved.sourceListMode === undefined || ['any', 'all'].includes(saved.sourceListMode))
       && (saved.country === undefined || typeof saved.country === 'string')
       && (saved.language === undefined || typeof saved.language === 'string')
       && (saved.decade === undefined || saved.decade === '' || (Number.isSafeInteger(saved.decade) && saved.decade >= 1000))

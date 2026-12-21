@@ -219,10 +219,16 @@
                         <details id="source-list-filter" class="more-filter-group source-list-filter" name="more-filter-group" hidden>
                           <summary id="source-lists-heading">
                             <span>Source lists</span>
-                            <span id="source-list-filter-summary" class="genre-filter-summary">Any</span>
+                            <span id="source-list-filter-summary" class="genre-filter-summary">None selected</span>
                           </summary>
                           <div class="more-filter-content">
                   <div class="genre-filter-menu source-list-menu">
+                    <label class="source-list-match-label">Match selected lists
+                      <select id="source-list-match">
+                        <option value="any">Any selected list</option>
+                        <option value="all">All selected lists</option>
+                      </select>
+                    </label>
                     <div class="selected-genres-heading">
                       <span>Selected lists</span>
                       <div class="genre-menu-actions">
@@ -235,7 +241,7 @@
                       <span class="sr-only">Search source lists</span>
                       <input id="source-list-search" type="search" placeholder="Search source lists" autocomplete="off" />
                     </label>
-                    <p class="genre-filter-help">Top lists are ordered by film count. Search any list or show all; films match any selected list.</p>
+                    <p class="genre-filter-help">Top lists are ordered by film count. In All mode, counts show films that also match the selected lists.</p>
                     <div id="source-list-options" class="genre-options" role="group" aria-label="Filter films by source list"></div>
                     <button id="source-list-options-toggle" class="facet-show-all" type="button" aria-expanded="false" hidden></button>
                     <p id="source-list-empty" class="genre-empty-state" hidden>No source lists match that search.</p>

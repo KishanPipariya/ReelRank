@@ -248,7 +248,7 @@ async function checkCatalogInteractions(page) {
   check(Boolean(new URL(page.url()).searchParams.get('film')), 'Opening details adds a stable film identifier to the URL.');
   check(await page.getByRole('link', { name: /Open on Letterboxd/ }).count() === 1, 'Film details retain the explicit Letterboxd link.');
   await page.locator('#film-detail-next').click();
-  check(new URL(page.url()).searchParams.get('film') === await page.locator('#film-detail-content input[aria-label^="Share link"]').inputValue().then((url) => new URL(url).searchParams.get('film')), 'Detail navigation and copy link use the current film.');
+  check(new URL(page.url()).searchParams.get('film') === await page.locator('#film-detail-content').getByLabel('Film and current selection').inputValue().then((url) => new URL(url).searchParams.get('film')), 'Detail navigation and copy link use the current film.');
   await page.goBack();
   await page.waitForFunction(() => !new URL(location.href).searchParams.has('film'));
   check(!(await page.locator('#film-detail-dialog').evaluate((dialog) => dialog.open)), 'Browser Back closes the detail dialog.');

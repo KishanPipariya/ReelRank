@@ -497,20 +497,20 @@ h1 { margin: 0; font-size: clamp(48px, 7vw, 78px); line-height: .99; letter-spac
 .film-ledger-table thead th:nth-child(4) { width: 19%; }
 .film-ledger-table thead th:nth-child(5) { width: 23%; }
 .film-ledger-table thead th:first-child { position: sticky; z-index: 3; inset-inline-start: 0; background: var(--surface-soft); }
-.film-ledger-table tbody th:first-child { position: sticky; z-index: 3; inset-inline-start: 0; background: var(--surface); }
+.film-ledger-table tbody .ledger-catalogue-number { position: sticky; z-index: 3; inset-inline-start: 0; background: var(--surface); }
 .film-ledger-table thead th:nth-child(2) { position: sticky; z-index: 2; inset-inline-start: var(--ledger-catalogue-width); background: var(--surface-soft); }
-.film-ledger-table tbody td:nth-child(2) { position: sticky; z-index: 1; inset-inline-start: var(--ledger-catalogue-width); background: var(--surface); }
+.film-ledger-table tbody .ledger-film-cell { position: sticky; z-index: 1; inset-inline-start: var(--ledger-catalogue-width); background: var(--surface); }
 .film-ledger-table tbody tr:last-child > * { border-bottom: 0; }
 html[data-input-modality='keyboard'] .film-ledger-table:focus-within thead th:first-child,
-html[data-input-modality='keyboard'] .film-ledger-table:focus-within tbody th:first-child,
+html[data-input-modality='keyboard'] .film-ledger-table:focus-within tbody .ledger-catalogue-number,
 html[data-input-modality='keyboard'] .film-ledger-table:focus-within thead th:nth-child(2),
-html[data-input-modality='keyboard'] .film-ledger-table:focus-within tbody td:nth-child(2) { position: static; inset-inline-start: auto; }
+html[data-input-modality='keyboard'] .film-ledger-table:focus-within tbody .ledger-film-cell { position: static; inset-inline-start: auto; }
 @media (hover: hover) and (pointer: fine) {
   .film-ledger-table tbody tr:not(.ledger-year-divider):hover,
-  .film-ledger-table tbody tr:not(.ledger-year-divider):hover > :is(th:first-child, td:nth-child(2)) { background: var(--surface-soft); }
+  .film-ledger-table tbody tr:not(.ledger-year-divider):hover > :is(.ledger-catalogue-number, .ledger-film-cell) { background: var(--surface-soft); }
 }
 html[data-input-modality='keyboard'] .film-ledger-table tbody tr:not(.ledger-year-divider):focus-within,
-html[data-input-modality='keyboard'] .film-ledger-table tbody tr:not(.ledger-year-divider):focus-within > :is(th:first-child, td:nth-child(2)) { background: var(--surface-soft); }
+html[data-input-modality='keyboard'] .film-ledger-table tbody tr:not(.ledger-year-divider):focus-within > :is(.ledger-catalogue-number, .ledger-film-cell) { background: var(--surface-soft); }
 .ledger-catalogue-number { color: var(--rust-ink); font-family: var(--mono); font-size: var(--type-caption); font-weight: 400; white-space: nowrap; }
 .ledger-film-layout { min-width: 0; display: flex; align-items: center; gap: var(--space-3); }
 .ledger-poster { width: 34px; flex: 0 0 34px; display: block; overflow: hidden; aspect-ratio: 2 / 3; border: 1px solid var(--line); background: var(--surface-soft); }
@@ -555,7 +555,7 @@ html[data-input-modality='keyboard'] .film-ledger-table tbody tr:not(.ledger-yea
   .film-ledger-table thead th:nth-child(1) { width: var(--ledger-catalogue-width); }
   .film-ledger-table thead th:first-child { overflow-wrap: anywhere; white-space: normal; }
   .film-ledger-table thead th:first-child,
-  .film-ledger-table tbody th:first-child { position: static; }
+  .film-ledger-table tbody .ledger-catalogue-number { position: static; }
   .film-ledger-table thead th:nth-child(2) { width: 160px; inset-inline-start: 0; }
   .film-ledger-table thead th:nth-child(3) { width: 220px; }
   .film-ledger-table thead th:nth-child(4) { width: 200px; }
@@ -566,7 +566,7 @@ html[data-input-modality='keyboard'] .film-ledger-table tbody tr:not(.ledger-yea
   .film-ledger-table:has(.has-long-count) thead th:nth-child(4) { width: 200px; }
   .film-ledger-table:has(.has-long-count) thead th:nth-child(5) { width: 254px; }
   .film-ledger-table thead th:nth-child(2) { position: sticky; z-index: 2; inset-inline-start: 0; background: var(--surface-soft); }
-  .film-ledger-table tbody td:nth-child(2) { position: sticky; z-index: 1; inset-inline-start: 0; background: var(--surface); }
+  .film-ledger-table tbody .ledger-film-cell { position: sticky; z-index: 1; inset-inline-start: 0; background: var(--surface); }
   .ledger-film-count { width: 100%; justify-content: flex-end; }
   .ledger-film-count .film-score-meter { flex-basis: 90px; width: 90px; }
 }
@@ -1949,7 +1949,7 @@ button.film-detail-external-link { min-height: 44px; display: inline-flex; align
 
 @media (max-width: 430px) {
   .film-ledger-table thead th:nth-child(2),
-  .film-ledger-table tbody td:nth-child(2) { position: static; inset-inline-start: auto; z-index: auto; }
+  .film-ledger-table tbody .ledger-film-cell { position: static; inset-inline-start: auto; z-index: auto; }
 }
 
 @media (max-width: 360px) {
@@ -2064,8 +2064,8 @@ html[dir='rtl'] .ledger-director-cell .director-filter { unicode-bidi: isolate; 
     background: var(--surface);
   }
   .film-ledger-table tbody tr > th, .film-ledger-table tbody tr > td { min-width: 0; padding: 0; border: 0; background: transparent; position: static; }
-  .film-ledger-table tbody th.ledger-catalogue-number { grid-area: num; }
-  .film-ledger-table tbody td.ledger-film-cell { grid-area: film; }
+  .film-ledger-table tbody .ledger-catalogue-number { grid-area: num; }
+  .film-ledger-table tbody .ledger-film-cell { grid-area: film; }
   .film-ledger-table tbody td.ledger-appearance-cell { grid-area: count; min-width: 0; justify-self: end; }
   .film-ledger-table tbody td.ledger-director-cell { grid-area: director; }
   .film-ledger-table tbody td.ledger-production-cell { grid-area: production; }
@@ -2203,3 +2203,8 @@ html[dir='rtl'] .ledger-director-cell .director-filter { unicode-bidi: isolate; 
 }
 .director-filter-options button[aria-pressed="true"] { background: var(--filter-active); color: var(--filter-active-ink); }
 .film-detail-navigation-footer { margin: var(--space-4) 0 0; padding: var(--space-3) 0 0; border-bottom: 0; border-top: 1px solid var(--line); }
+
+.film-ledger-table tbody .ledger-film-cell { font-weight: 400; }
+.source-list-match-label { display: grid; gap: var(--space-1); }
+.source-list-match-label select { min-height: 44px; }
+.film-detail-share > label { display: grid; gap: var(--space-1); margin-block: var(--space-2); }

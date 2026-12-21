@@ -56,6 +56,7 @@ export function parseUrlState(search) {
     }),
     filter: validFilters.has(filter) ? filter : 'all',
     sourceLists: [...new Set(params.getAll('list'))],
+    sourceListMode: params.get('list-match') === 'all' ? 'all' : 'any',
     runtime: validRuntimes.has(params.get('runtime')) ? params.get('runtime') : '',
     view: validViews.has(params.get('view')) ? params.get('view') : 'posters',
   };
@@ -66,7 +67,7 @@ export function fitStateUrlBudget(url, { preserve = [] } = {}) {
   if (url.href.length > maxStateUrlLength) {
     url.hash = '';
     const stateKeys = new Set([
-      'q', 'filter', 'sort', 'genre', 'director', 'list', 'country', 'language',
+      'q', 'filter', 'sort', 'genre', 'director', 'list', 'list-match', 'country', 'language',
       'decade', 'runtime', 'view', 'film', 'data', 'demo',
     ]);
     for (const key of new Set(url.searchParams.keys())) {
@@ -115,6 +116,8 @@ export function urlForState(href, state, query) {
     url.searchParams.delete(key);
     values.forEach((value) => url.searchParams.append(key, value));
   }
+  if (state.sourceListMode === 'all') url.searchParams.set('list-match', 'all');
+  else url.searchParams.delete('list-match');
   if (state.country) url.searchParams.set('country', state.country);
   else url.searchParams.delete('country');
   const language = canonicalLanguageCode(state.language);

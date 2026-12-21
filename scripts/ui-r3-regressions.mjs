@@ -103,7 +103,7 @@ export async function checkR3Regressions({ openFixture, baseUrl, fixture, output
       await page.locator('.film-card .film-detail-trigger').first().click();
       assert.equal(await page.locator('#film-detail-position').textContent(), 'Film 2 of 2');
       const key = new URL(page.url()).searchParams.get('film');
-      const share = await page.locator('.film-detail-share-url').inputValue();
+      const share = await page.locator('.film-detail-share').getByLabel('Film and current selection').inputValue();
       assert.equal(new URL(share).searchParams.get('film'), key);
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.locator('#film-detail-dialog[open]').waitFor();

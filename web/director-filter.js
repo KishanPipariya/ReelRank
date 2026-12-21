@@ -16,7 +16,7 @@ export function createDirectorFilter({ state, store, searchInput, toggleDirector
   const limit = 60;
 
   function keyForContext() {
-    return JSON.stringify([searchInput.value.trim(), state.filter, state.genres, state.sourceLists,
+    return JSON.stringify([searchInput.value.trim(), state.filter, state.genres, state.sourceLists, state.sourceListMode,
       state.country, state.language, state.decade, state.runtime]);
   }
 
@@ -45,7 +45,11 @@ export function createDirectorFilter({ state, store, searchInput, toggleDirector
     status.textContent = pending ? 'Updating director counts…' : matches.length > limit
       ? `Showing ${limit} of ${matches.length.toLocaleString('en-US')} directors. Search to narrow the list.`
       : matches.length ? `${matches.length.toLocaleString('en-US')} directors found.` : 'No directors match that search.';
-    if (active) ([...options.children].find((button) => button.dataset.director === active) || search).focus({ preventScroll: true });
+    if (active) {
+      const target = [...options.children].find((button) => button.dataset.director === active) || search;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
 
   function update() {

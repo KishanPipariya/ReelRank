@@ -27,6 +27,11 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
     commitCatalogueChange();
   }
 
+  function setSourceListMode(mode) {
+    state.sourceListMode = mode === 'all' ? 'all' : 'any';
+    commitCatalogueChange();
+  }
+
   function focusCollectionTitleAfterFilter() {
     const collectionTitle = document.querySelector('#collection-title');
     collectionTitle.focus({ preventScroll: true });
@@ -87,7 +92,7 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
   function captureSavedView() {
     return {
       query: searchInput.value.trim(), filter: state.filter, sort: state.sort,
-      genres: [...state.genres], directors: [...state.directors], sourceLists: [...state.sourceLists],
+      genres: [...state.genres], directors: [...state.directors], sourceLists: [...state.sourceLists], sourceListMode: state.sourceListMode,
       country: state.country, language: state.language, decade: state.decade,
       runtime: state.runtime, view: state.view,
     };
@@ -117,6 +122,7 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
     commitCatalogueChange,
     toggleGenre,
     toggleSourceList,
+    setSourceListMode,
     toggleDirector,
     setCountry,
     setWatchFilter,

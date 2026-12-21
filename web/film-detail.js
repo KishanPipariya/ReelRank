@@ -28,6 +28,7 @@ export function createFilmDetail({
 
   const filmViews = createFilmViews({
     getFilms: () => store.films,
+    getFilmRank: (film) => (store.rankByFilm.get(film) ?? -1) + 1,
     state,
     safeUrl,
     makeLink,
@@ -77,10 +78,16 @@ export function createFilmDetail({
       const shared = new URL(share.shareable ? share.url : share.reducedUrl);
       shared.searchParams.set('film', filmIdentifier(film));
       const bounded = fitStateUrlBudget(shared, { preserve: ['film'] });
+      const filmOnly = new URL(shared);
+      const demo = filmOnly.searchParams.get('demo');
+      filmOnly.search = '';
+      if (demo) filmOnly.searchParams.set('demo', demo);
+      filmOnly.searchParams.set('film', filmIdentifier(film));
       const omitted = programmeStateOmissions(bounded.href, state, searchInput.value);
       if (!share.shareable && omitted.length === 0) omitted.push('catalogue');
       return {
         url: bounded.href,
+        filmOnlyUrl: filmOnly.href,
         selectionIncluded: omitted.length === 0 && share.shareable,
         omitted,
       };

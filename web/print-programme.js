@@ -70,7 +70,7 @@ export function createProgrammePrinter(dependencies) {
     const activeFilters = [
       state.filter === 'all' ? '' : `${state.filter} films`,
       state.directors.length ? `directors: ${state.directors.join(' / ')}` : '',
-      state.sourceLists.length ? `liked lists: ${state.sourceLists.map((url) => sourceListLabel(url, availableSourceLists)).join(' / ')}` : '',
+      state.sourceLists.length ? `liked lists: ${state.sourceLists.map((url) => sourceListLabel(url, availableSourceLists)).join(state.sourceListMode === 'all' ? ' and ' : ' or ')}` : '',
       state.country ? `country: ${state.country}` : '',
       state.language ? `original language: ${state.language === 'unknown' ? 'unknown' : languageNameFor(state.language)}` : '',
       state.decade !== '' ? `decade: ${state.decade}s` : '',

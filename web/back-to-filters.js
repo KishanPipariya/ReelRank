@@ -50,7 +50,7 @@ export function createBackToFilters({ elements, state, store, openMobileFilters 
       `${filterLabel} filter`,
       state.genres.length ? `genres ${state.genres.join(' and ')}` : '',
       state.directors.length ? `directors ${state.directors.join(' or ')}` : '',
-      state.sourceLists.length ? `source lists ${state.sourceLists.map((url) => sourceListLabel(url, store.availableSourceLists)).join(' or ')}` : '',
+      state.sourceLists.length ? `source lists ${state.sourceLists.map((url) => sourceListLabel(url, store.availableSourceLists)).join(state.sourceListMode === 'all' ? ' and ' : ' or ')}` : '',
       state.country ? `country ${state.country}` : '',
       state.language ? `original language ${languageLabel(state.language === 'unknown' ? '' : state.language)}` : '',
       state.decade !== '' ? `decade ${state.decade}s` : '',

@@ -1013,3 +1013,32 @@ test('runtime and list sorts keep unknown runtimes last and use rank for ties', 
     assert.equal(parseUrlState('?sort=' + sort).sort, sort);
   }
 });
+
+test('source-list matching supports Any and All and preserves the mode in shared views', async () => {
+  const film = { title: 'Example' };
+  assert.equal(matchesFilm(film, { sourceLists: ['a', 'b'] }, ['a']), true);
+  assert.equal(matchesFilm(film, { sourceLists: ['a', 'b'], sourceListMode: 'all' }, ['a']), false);
+  assert.equal(matchesFilm(film, { sourceLists: ['a', 'b'], sourceListMode: 'all' }, ['a', 'b']), true);
+  const state = { ...parseUrlState(''), sourceLists: ['a', 'b'], sourceListMode: 'all' };
+  const url = urlForState('https://example.test/', state, '');
+  assert.equal(parseUrlState(url.search).sourceListMode, 'all');
+  assert.equal(parseUrlState('?list-match=invalid').sourceListMode, 'any');
+  const { programmeShare, programmeStateOmissions } = await import('../web/programme-share.js');
+  const share = programmeShare('https://example.test/', state, '');
+  assert.equal(share.shareable, true);
+  assert.deepEqual(programmeStateOmissions(share.url, state, ''), []);
+  assert.ok(programmeStateOmissions('https://example.test/?list=a&list=b', state, '').includes('filters'));
+});
+
+test('All source-list facet counts retain the selected lists', async () => {
+  const { createContextualFacetCounter } = await import('../web/facet-counts.js');
+  const filters = { sourceLists: ['a', 'b'], sourceListMode: 'all' };
+  const counter = createContextualFacetCounter(filters, {
+    matches: (film, context) => matchesFilm(film, context, film.lists),
+    matchesWatch: () => true,
+    sourceListUrlsForFilm: (film) => film.lists,
+  });
+  for (const lists of [['a'], ['a', 'b'], ['a', 'b', 'c']]) counter.addFilm({ lists });
+  assert.equal(counter.counts.sourceLists.get('a'), 2);
+  assert.equal(counter.counts.sourceLists.get('c'), 1);
+});

@@ -109,7 +109,9 @@ export function matchesFilm(film, filters, sourceListUrls = film._sourceListUrls
   if (filters.genres?.length && !filters.genres.every((genre) => genres.includes(genre))) return false;
   const directors = Array.isArray(film.directors) ? film.directors : [];
   if (filters.directors?.length && !filters.directors.some((director) => directors.includes(director))) return false;
-  if (filters.sourceLists?.length && !filters.sourceLists.some((url) => sourceListUrls.includes(url))) return false;
+  if (filters.sourceLists?.length && !(filters.sourceListMode === 'all'
+    ? filters.sourceLists.every((url) => sourceListUrls.includes(url))
+    : filters.sourceLists.some((url) => sourceListUrls.includes(url)))) return false;
   if (filters.country && !(Array.isArray(film.countries) && film.countries.includes(filters.country))) return false;
   if (filters.language) {
     const code = canonicalLanguageCode(film.original_language) || 'unknown';

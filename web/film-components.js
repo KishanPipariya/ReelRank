@@ -131,8 +131,8 @@ export function responsivePosterAttrs(image, url, sizes = '(max-width: 640px) 42
 }
 
 export function cardFor(film, index, dependencies) {
-  const { films, state, safeUrl, makeLink, directorCreditFor, countryRuntimeMetaFor, genreChipFor, filmDetailButtonFor, filmAppearanceCountFor, getFilmDetailUrl = (item) => filmDetailUrl(window.location.href, item) } = dependencies;
-  const rankNumber = films.indexOf(film) + 1;
+  const { rankByFilm, state, safeUrl, makeLink, directorCreditFor, countryRuntimeMetaFor, genreChipFor, filmDetailButtonFor, filmAppearanceCountFor, getFilmDetailUrl = (item) => filmDetailUrl(window.location.href, item) } = dependencies;
+  const rankNumber = (rankByFilm.get(film) ?? -1) + 1;
   const card = document.createElement('article');
   card.className = 'film-card';
 

@@ -29,7 +29,7 @@ export function createMobileFilterDialog({ elements, state, lockModalScroll, unl
     }
     const formattedCount = count.toLocaleString('en-US');
     mobileFilterShowResultsButton.textContent = `Show ${formattedCount} ${count === 1 ? 'film' : 'films'}`;
-    mobileFilterShowResultsButton.setAttribute('aria-label', `Show ${formattedCount} matching ${count === 1 ? 'film' : 'films'} and close filters`);
+    mobileFilterShowResultsButton.setAttribute('aria-label', `Show ${formattedCount} ${count === 1 ? 'film' : 'films'} and close filters`);
     mobileFilterShowResultsButton.dataset.countPending = 'false';
   }
 

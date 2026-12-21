@@ -13,6 +13,9 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
     catalogueHistory.cancelPendingSearchUpdate();
     genreSearchInput.value = '';
     sourceListSearch.value = '';
+    const directorSearch = document.querySelector('#director-filter-search');
+    directorSearch.value = '';
+    directorSearch.dispatchEvent(new Event('input', { bubbles: true }));
     facetOptions.setCountryIndexExpanded(false);
     facetOptions.setLanguageIndexExpanded(false);
     facetOptions.setDecadeIndexExpanded(false);
@@ -27,6 +30,7 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
     state.genres = [];
     state.directors = [];
     state.sourceLists = [];
+    state.sourceListMode = 'any';
     state.country = '';
     state.language = '';
     state.decade = '';
@@ -39,6 +43,9 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
   }
 
   function bind() {
+    document.querySelector('#source-list-match').addEventListener('change', (event) => {
+      actions.setSourceListMode(event.target.value);
+    });
     document.querySelectorAll('.filter-button').forEach((button) => {
       button.addEventListener('click', () => {
         actions.setWatchFilter(button.dataset.filter);

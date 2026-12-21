@@ -25,7 +25,7 @@ export function countLanguages(films) {
 export function createContextualFacetCounter(filters, { matches, matchesWatch, sourceListUrlsForFilm }) {
   const countryContext = { ...filters, country: '' };
   const decadeContext = { ...filters, decade: '' };
-  const sourceListContext = { ...filters, sourceLists: [] };
+  const sourceListContext = filters.sourceListMode === 'all' ? filters : { ...filters, sourceLists: [] };
   const languageContext = { ...filters, language: '' };
   const runtimeContext = { ...filters, runtime: '' };
   const counts = {

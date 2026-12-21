@@ -11,6 +11,7 @@ export function programmeStateOmissions(href, state, query) {
     && sameValues(state.genres, restored.genres)
     && sameValues(state.directors, restored.directors)
     && sameValues(state.sourceLists, restored.sourceLists)
+    && (state.sourceListMode || 'any') === restored.sourceListMode
     && restored.country === state.country
     && restored.language === state.language
     && restored.decade === state.decade
@@ -32,7 +33,7 @@ export function programmeShare(href, state, query, sourceLists = [], publicSiteU
     state.decade !== '' ? `${state.decade}s` : '',
     state.directors.length ? `Directed by ${state.directors.join(' or ')}` : '',
     state.genres.join(' and '),
-    state.sourceLists.length ? `From ${state.sourceLists.map((url) => sourceLists.find((list) => list.url === url)?.label || url).join(' or ')}` : '',
+    state.sourceLists.length ? `From ${state.sourceLists.map((url) => sourceLists.find((list) => list.url === url)?.label || url).join(state.sourceListMode === 'all' ? ' and ' : ' or ')}` : '',
     state.runtime === 'under-90' ? 'Under 90 minutes' : state.runtime === '90-120' ? '90–120 minutes' : state.runtime === 'over-120' ? 'Over 120 minutes' : '',
     state.filter === 'watched' ? 'Watched' : state.filter === 'unwatched' ? 'Unwatched' : '',
     query.trim() ? `Search: “${query.trim()}”` : '',

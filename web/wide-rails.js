@@ -136,6 +136,10 @@ export function updateWideRails({ state, query, matchingCount, sources, hasActiv
     state.runtime ? [state.runtime === 'under-90' ? 'Under 90 min' : state.runtime === '90-120' ? '90–120 min' : 'Over 120 min', () => actions.setRuntime('')] : null,
   ].filter(Boolean);
   const list = document.querySelector('#wide-filter-list');
+  function focusListButton(button) {
+    button.focus({ preventScroll: true });
+    button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
   const key = JSON.stringify(entries.map(([label]) => label));
   if (list.dataset.selection === key) return;
   const focusedIndex = [...list.querySelectorAll('button')].indexOf(document.activeElement);
@@ -155,13 +159,13 @@ export function updateWideRails({ state, query, matchingCount, sources, hasActiv
       }
       remove();
       const remaining = list.querySelectorAll('button');
-      (remaining[Math.min(index, remaining.length - 1)] || document.querySelector('#wide-open-filters')).focus({ preventScroll: true });
+      focusListButton(remaining[Math.min(index, remaining.length - 1)] || document.querySelector('#wide-open-filters'));
     });
     item.append(button);
     return item;
   }));
   if (focusedIndex >= 0) {
     const buttons = list.querySelectorAll('button');
-    (buttons[Math.min(focusedIndex, buttons.length - 1)] || document.querySelector('#wide-open-filters')).focus({ preventScroll: true });
+    focusListButton(buttons[Math.min(focusedIndex, buttons.length - 1)] || document.querySelector('#wide-open-filters'));
   }
 }

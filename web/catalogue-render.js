@@ -50,7 +50,7 @@ export function createCatalogueRenderer({
     let card = store.filmCardByFilm.get(film);
     if (!card) {
       card = createFilmCard(film, index, {
-        films: store.films, state, safeUrl, makeLink, directorCreditFor, countryRuntimeMetaFor,
+        rankByFilm: store.rankByFilm, state, safeUrl, makeLink, directorCreditFor, countryRuntimeMetaFor,
         scoreMeterFor, genreChipFor, filmDetailButtonFor, filmAppearanceCountFor,
         getFilmDetailUrl,
         openFilmDetails,
@@ -295,7 +295,7 @@ export function createCatalogueRenderer({
     backToFilters.updateBackToFiltersVisibility();
     backToFilters.updateBackToFiltersLabel();
     const resultAnnouncement = document.querySelector('#results-announcement');
-    const filterDescription = [state.filter === 'all' ? '' : `${state.filter} only`, state.genres.length ? `genres: ${state.genres.join(' and ')}` : '', state.directors.length ? `directors: ${state.directors.join(' or ')}` : '', state.sourceLists.length ? `source lists: ${state.sourceLists.map((url) => sourceListLabel(url, store.availableSourceLists)).join(' or ')}` : '', state.country ? `country: ${state.country}` : '', state.language ? `original language: ${state.language === 'unknown' ? 'unknown' : languageNameFor(state.language)}` : '', state.decade !== '' ? `decade: ${state.decade}s` : '', state.runtime ? `runtime: ${state.runtime === 'under-90' ? 'under 90 minutes' : state.runtime === '90-120' ? '90 to 120 minutes' : 'over 120 minutes'}` : ''].filter(Boolean).join(', ');
+    const filterDescription = [state.filter === 'all' ? '' : `${state.filter} only`, state.genres.length ? `genres: ${state.genres.join(' and ')}` : '', state.directors.length ? `directors: ${state.directors.join(' or ')}` : '', state.sourceLists.length ? `source lists: ${state.sourceLists.map((url) => sourceListLabel(url, store.availableSourceLists)).join(state.sourceListMode === 'all' ? ' and ' : ' or ')}` : '', state.country ? `country: ${state.country}` : '', state.language ? `original language: ${state.language === 'unknown' ? 'unknown' : languageNameFor(state.language)}` : '', state.decade !== '' ? `decade: ${state.decade}s` : '', state.runtime ? `runtime: ${state.runtime === 'under-90' ? 'under 90 minutes' : state.runtime === '90-120' ? '90 to 120 minutes' : 'over 120 minutes'}` : ''].filter(Boolean).join(', ');
     const sortDescription = state.sort === 'rank' ? '' : `, sorted by ${sortSelect.options[sortSelect.selectedIndex].text}`;
     resultAnnouncement.textContent = `Showing ${shown.length} of ${matching.length} matching ${matching.length === 1 ? 'film' : 'films'}${filterDescription ? `, ${filterDescription}` : ''}${sortDescription}${query ? ` for ${searchInput.value.trim()}` : ''}.`;
     getFilmViews().refreshFilmNavigation();

@@ -182,7 +182,9 @@ export function createFilterControls({ state, sources, elements, actions }) {
     elements.clearGenresButton.hidden = state.genres.length === 0;
     renderSelectedGenres();
     elements.sourceListOptions.querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = state.sourceLists.includes(input.value); });
-    elements.sourceListFilterSummary.textContent = state.sourceLists.length ? `Any ${state.sourceLists.length}` : 'Any';
+    document.querySelector('#source-list-match').value = state.sourceListMode || 'any';
+    elements.sourceListFilterSummary.textContent = state.sourceLists.length
+      ? `${state.sourceListMode === 'all' ? 'All' : 'Any'} ${state.sourceLists.length}` : 'None selected';
     const activeFilterCount = state.genres.length + state.directors.length + state.sourceLists.length
       + Number(Boolean(state.country)) + Number(state.decade !== '') + Number(Boolean(state.runtime));
     const totalActiveFilterCount = activeFilterCount + Number(Boolean(state.language));

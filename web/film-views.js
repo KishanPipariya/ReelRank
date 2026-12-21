@@ -68,7 +68,7 @@ function appendProgressiveGenreTags(container, genres, genreChipFor, { initialCo
 
 export function createFilmViews(dependencies) {
   const {
-    getFilms, state, safeUrl, makeLink, directorCreditFor, countryRuntimeMetaFor,
+    getFilms, getFilmRank, state, safeUrl, makeLink, directorCreditFor, countryRuntimeMetaFor,
     genreChipFor, filmDetailButtonFor, filmAppearanceCountFor, toggleDirector, toggleGenre,
     focusCollectionTitleAfterFilter,
     originalFilmFactsFor, sourceListNotesFor, filmProgrammeNotesFor,
@@ -941,7 +941,6 @@ function renderFilmDetails(film, retainFocus = false) {
   detailNavigationFilms = getCurrentMatchingFilms();
   onFilmDetailChange(film);
   if (film.detail_shard_url && !film.detail_load_status) loadDetailsForFilm(film);
-  const films = getFilms();
   filmDetailContent.replaceChildren();
   const layout = document.createElement('div');
   layout.className = 'film-detail-layout';
@@ -991,7 +990,7 @@ function renderFilmDetails(film, retainFocus = false) {
   posterColumn.append(resetPosterButton, resetStatus);
   const copy = document.createElement('div');
   copy.className = 'film-detail-copy';
-  const rank = films.indexOf(film) + 1;
+  const rank = getFilmRank(film);
   const kicker = document.createElement('p');
   kicker.className = 'film-detail-kicker';
   kicker.textContent = `Catalogue no. ${String(rank).padStart(3, '0')} · ${film.watched ? 'Watched' : 'Unwatched'}`;
@@ -1173,7 +1172,7 @@ function renderFilmDetails(film, retainFocus = false) {
   shareDetails.hidden = Boolean(filmShare?.localFixture);
   const shareSummary = document.createElement('summary');
   const shareLabel = document.createElement('span');
-  shareLabel.textContent = 'Share film link';
+  shareLabel.textContent = 'Share film';
   const shareIndicator = document.createElement('span');
   shareIndicator.className = 'film-detail-share-indicator';
   shareIndicator.setAttribute('aria-hidden', 'true');
@@ -1182,7 +1181,6 @@ function renderFilmDetails(film, retainFocus = false) {
   const shareInput = document.createElement('input');
   shareInput.className = 'film-detail-share-url';
   shareInput.type = 'url'; shareInput.readOnly = true; shareInput.value = shareUrl;
-  shareInput.setAttribute('aria-label', `Share link for ${film.title}`);
   const copyLink = document.createElement('button');
   copyLink.type = 'button'; copyLink.className = 'film-detail-external-link'; copyLink.textContent = 'Copy film link';
   const shareNotice = document.createElement('span');
@@ -1204,7 +1202,33 @@ function renderFilmDetails(film, retainFocus = false) {
       copyStatus.textContent = 'Select and copy the film link above.';
     }
   });
-  shareDetails.append(shareSummary, shareInput, shareNotice, copyLink, copyStatus);
+  const selectionLabel = document.createElement('label');
+  selectionLabel.textContent = 'Film and current selection';
+  selectionLabel.append(shareInput);
+  const filmOnlyLabel = document.createElement('label');
+  filmOnlyLabel.textContent = 'Film only';
+  const filmOnlyInput = document.createElement('input');
+  filmOnlyInput.className = 'film-detail-share-url';
+  filmOnlyInput.type = 'url';
+  filmOnlyInput.readOnly = true;
+  filmOnlyInput.value = filmShare.filmOnlyUrl || '';
+  filmOnlyLabel.append(filmOnlyInput);
+  const copyFilmOnly = document.createElement('button');
+  copyFilmOnly.type = 'button';
+  copyFilmOnly.className = 'film-detail-external-link';
+  copyFilmOnly.textContent = 'Copy film-only link';
+  copyFilmOnly.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(filmOnlyInput.value);
+      copyStatus.textContent = 'Film-only link copied.';
+    } catch {
+      filmOnlyInput.focus();
+      filmOnlyInput.select();
+      copyStatus.textContent = 'Select and copy the film-only link above.';
+    }
+  });
+  copyLink.textContent = 'Copy selection link';
+  shareDetails.append(shareSummary, selectionLabel, shareNotice, copyLink, filmOnlyLabel, copyFilmOnly, copyStatus);
   links.append(shareDetails);
   copy.append(links);
   const footerNavigation = detailNavigationFor(film, { footer: true });
@@ -1235,16 +1259,16 @@ function renderFilmDetails(film, retainFocus = false) {
 
 
 function ledgerRowFor(film) {
-  const films = getFilms();
-  const rankNumber = films.indexOf(film) + 1;
+  const rankNumber = getFilmRank(film);
   const row = document.createElement('tr');
 
-  const catalogueCell = document.createElement('th');
-  catalogueCell.scope = 'row';
+  const catalogueCell = document.createElement('td');
   catalogueCell.className = 'ledger-catalogue-number';
   catalogueCell.textContent = `No. ${String(rankNumber).padStart(3, '0')}`;
 
-  const filmCell = document.createElement('td');
+  const filmCell = document.createElement('th');
+  filmCell.scope = 'row';
+  filmCell.setAttribute('aria-label', [film.title, filmYearFor(film)].filter(Boolean).join(', '));
   filmCell.className = 'ledger-film-cell';
   const filmLayout = document.createElement('div');
   filmLayout.className = 'ledger-film-layout';
@@ -1435,8 +1459,7 @@ function featuredFilmFor(film) {
     });
     return cached;
   }
-  const films = getFilms();
-  const rankNumber = films.indexOf(film) + 1;
+  const rankNumber = getFilmRank(film);
   const filmUrl = safeUrl(film.letterboxd_url, ['letterboxd.com']);
   const backdropUrl = safeUrl(film.backdrop_url, ['image.tmdb.org']);
   const posterUrl = safeUrl(film.poster_url, ['image.tmdb.org', 'ltrbxd.com', 'letterboxd.com']);

@@ -14,13 +14,13 @@ export function createCatalogueHistory({ elements, state, getFilmNavigation, upd
     state.query = query;
     const url = urlForState(window.location.href, {
       filter: state.filter, sort: state.sort, genres: state.genres, directors: state.directors,
-      sourceLists: state.sourceLists, country: state.country, language: state.language, decade: state.decade, runtime: state.runtime, view: state.view,
+      sourceLists: state.sourceLists, sourceListMode: state.sourceListMode, country: state.country, language: state.language, decade: state.decade, runtime: state.runtime, view: state.view,
     }, query);
     searchInput.dataset.queryMissingFromUrl = String(Boolean(query && !url.searchParams.has('q')));
     const urlFacets = parseUrlState(url.search);
     const repeatedFacetsDiffer = ['genres', 'directors', 'sourceLists'].some((key) =>
       JSON.stringify(urlFacets[key]) !== JSON.stringify(state[key]));
-    const singleFacetsDiffer = ['filter', 'country', 'language', 'decade', 'runtime', 'view'].some((key) =>
+    const singleFacetsDiffer = ['filter', 'country', 'language', 'decade', 'runtime', 'view', 'sourceListMode'].some((key) =>
       urlFacets[key] !== state[key]);
     searchInput.dataset.filtersMissingFromUrl = String(repeatedFacetsDiffer || singleFacetsDiffer || urlFacets.sort !== state.sort);
     updateSearchScopeCount(Number(searchInput.dataset.searchScopeCount) || 0);
