@@ -977,3 +977,14 @@ test('film links resolve canonical aliases through ranking refresh without selec
   assert.equal(findFilmByIdentifier([original, canonical], original.letterboxd_url), original);
   assert.equal(findFilmByIdentifier([original, canonical], 'https://www.letterboxd.com/film/arrival/'), undefined);
 });
+
+test('search finds and prioritizes titles with omitted internal punctuation', () => {
+  for (const [title, query] of [['Spider-Man', 'spiderman'], ['Ocean’s Eleven', 'oceans eleven'], ['WALL·E', 'walle']]) {
+    const film = { title, directors: [] };
+    assert.equal(matchesFilm(film, { query }), true, title);
+    assert.equal(relevanceScore(film, query), 0, title);
+  }
+  const film = { title: 'A Film', directors: ['Jean-Pierre Jeunet'] };
+  assert.equal(matchesFilm(film, { query: 'jeanpierre' }), true);
+  assert.equal(relevanceScore(film, 'jeanpierre'), 2);
+});

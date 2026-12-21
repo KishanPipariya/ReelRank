@@ -45,7 +45,7 @@ export function createModalScrollLock() {
   return { lockModalScroll, unlockModalScroll };
 }
 
-export function registerBackdropDismiss(dialog) {
+export function registerBackdropDismiss(dialog, onDismiss = () => dialog.close()) {
   let outsidePointerId = null;
   const clearTrackedPointer = (pointerId, releaseCapture = false) => {
     if (outsidePointerId !== pointerId) return;
@@ -70,7 +70,7 @@ export function registerBackdropDismiss(dialog) {
     if (outsidePointerId !== event.pointerId) return;
     const shouldClose = isOutsideDialog(event);
     clearTrackedPointer(event.pointerId, true);
-    if (shouldClose && dialog.open) dialog.close();
+    if (shouldClose && dialog.open) onDismiss();
   });
   dialog.addEventListener('pointercancel', (event) => clearTrackedPointer(event.pointerId));
   dialog.addEventListener('lostpointercapture', (event) => clearTrackedPointer(event.pointerId));

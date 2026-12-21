@@ -1,6 +1,5 @@
 import { genresWithSelectedFirst, posterFallbackFor, responsivePosterAttrs, setGenreLabel } from './film-components.js';
 import { filmIdentifier, findFilmByIdentifier } from './film-navigation.js';
-import { graphemeMiddleExcerpt } from './display-text.js';
 import { filmYearFor } from './catalog.js';
 
 const filmMetadataBatchSize = 8;
@@ -542,6 +541,19 @@ posterViewerGallery.addEventListener('focusin', (event) => {
   const option = event.target.closest('.poster-viewer-option');
   option?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
 });
+posterViewerGallery.addEventListener('keydown', (event) => {
+  if (event.isComposing || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  const option = event.target.closest('.poster-viewer-option');
+  if (!option) return;
+  const options = [...posterViewerGallery.querySelectorAll('.poster-viewer-option')];
+  const direction = getComputedStyle(posterViewerGallery).direction === 'rtl' ? -1 : 1;
+  const offset = (event.key === 'ArrowRight' ? 1 : -1) * direction;
+  const next = options[options.indexOf(option) + offset];
+  if (next) {
+    event.preventDefault();
+    next.focus();
+  }
+});
 posterViewerRetry.addEventListener('click', () => {
   if (posterViewerRetry.getAttribute('aria-disabled') === 'true') return;
   void retryPosterPreview?.();
@@ -582,7 +594,8 @@ posterViewerClose.addEventListener('click', () => posterViewerDialog.close());
 registerBackdropDismiss(posterViewerDialog);
 
 filmDetailDialog.addEventListener('keydown', (event) => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !window.getSelection()?.isCollapsed
+    || event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
   const isRtl = getComputedStyle(filmDetailDialog).direction === 'rtl';
   const selector = event.key === 'ArrowLeft'
     ? (isRtl ? '#film-detail-next' : '#film-detail-previous')
@@ -665,26 +678,24 @@ function closeFilmDetailsForFilter() {
   unlockModalScroll(filmDetailDialog);
 }
 
-function detailNavigationFor(film) {
+function detailNavigationFor(film, { footer = false } = {}) {
   const currentFilms = getCurrentMatchingFilms();
   const currentIndex = currentFilms.indexOf(film);
   if (currentIndex >= 0 && currentFilms.length > 1) {
     const navigation = document.createElement('nav');
     navigation.className = 'film-detail-navigation';
-    navigation.setAttribute('aria-label', 'Browse films in the current results');
+    navigation.setAttribute('aria-label', footer ? 'Browse films after reading' : 'Browse films in the current results');
     const position = document.createElement('span');
     position.className = 'film-detail-position';
-    position.id = 'film-detail-position';
-    position.setAttribute('role', 'status');
-    position.setAttribute('aria-live', 'polite');
-    position.setAttribute('aria-atomic', 'true');
+    if (!footer) position.id = 'film-detail-position';
     position.textContent = `Film ${(currentIndex + 1).toLocaleString('en-US')} of ${currentFilms.length.toLocaleString('en-US')}`;
     const stepButtonFor = (direction, destination, boundaryLabel) => {
       const isPrevious = direction === 'previous';
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'film-detail-step';
-      button.id = `film-detail-${direction}`;
+      const stepId = footer ? `footer-${direction}` : direction;
+      button.id = `film-detail-${stepId}`;
       button.disabled = !destination;
       const label = document.createElement('span');
       label.className = 'film-detail-step-label';
@@ -696,13 +707,20 @@ function detailNavigationFor(film) {
       const title = document.createElement('span');
       title.className = 'film-detail-step-title';
       const fullTitle = destination?.title || boundaryLabel;
-      title.textContent = graphemeMiddleExcerpt(fullTitle, 9, 13);
+      title.textContent = fullTitle;
       title.title = fullTitle;
       button.append(label, title);
+      const year = destination && filmYearFor(destination);
+      if (year) {
+        const yearLabel = document.createElement('span');
+        yearLabel.className = 'film-detail-step-year';
+        yearLabel.textContent = year;
+        button.append(yearLabel);
+      }
       button.setAttribute('aria-label', destination
-        ? `${isPrevious ? 'Previous' : 'Next'}: ${destination.title}`
+        ? `${isPrevious ? 'Previous' : 'Next'}: ${destination.title}${year ? `, ${year}` : ''}`
         : boundaryLabel);
-      if (destination) button.addEventListener('click', () => renderFilmDetails(destination, direction));
+      if (destination) button.addEventListener('click', () => renderFilmDetails(destination, stepId));
       return button;
     };
     const previous = stepButtonFor('previous', currentFilms[currentIndex - 1], 'First result');
@@ -724,7 +742,9 @@ function refreshFilmNavigation() {
   const film = findFilmByIdentifier(getFilms(), identifier) || detailFilm;
   if (matching === detailNavigationFilms && film === detailFilm) return;
   const previous = filmDetailContent.querySelector('.film-detail-navigation');
-  const focused = previous?.contains(document.activeElement) ? document.activeElement.id : '';
+  const footer = filmDetailContent.querySelector('.film-detail-navigation-footer');
+  const focused = previous?.contains(document.activeElement) || footer?.contains(document.activeElement)
+    ? document.activeElement.id : '';
   const next = detailNavigationFor(film);
   if (previous && next) previous.replaceWith(next);
   else if (previous) previous.remove();
@@ -734,11 +754,17 @@ function refreshFilmNavigation() {
     if (headingEnd) headingEnd.after(next);
     else copy?.append(next);
   }
+  const nextFooter = detailNavigationFor(film, { footer: true });
+  if (nextFooter) nextFooter.classList.add('film-detail-navigation-footer');
+  if (footer && nextFooter) footer.replaceWith(nextFooter);
+  else if (footer) footer.remove();
+  else if (nextFooter) filmDetailContent.querySelector('.film-detail-supporting')?.append(nextFooter);
   detailFilm = film;
   detailNavigationFilms = matching;
   if (focused) {
-    const preferred = next?.querySelector(`#${focused}`);
-    const fallback = next?.querySelector('.film-detail-step:not(:disabled)');
+    const navigation = focused.startsWith('film-detail-footer-') ? nextFooter : next;
+    const preferred = navigation?.querySelector(`#${focused}`);
+    const fallback = navigation?.querySelector('.film-detail-step:not(:disabled)');
     (preferred && !preferred.disabled ? preferred : fallback || filmDetailDialog.querySelector('.film-detail-close'))?.focus({ preventScroll: true });
   }
 }
@@ -774,24 +800,33 @@ function filmDetailsRetryButton(film) {
 
 function updateFilmDetailSynopsis(film) {
   const status = filmDetailContent.querySelector('.film-detail-metadata-status');
+  const statusSection = status?.closest('.film-note-section');
   const hadRetryFocus = status?.querySelector('button') === document.activeElement;
   const synopsisText = film.detail_overview;
   const body = synopsisText ? filmNotesBodyForDetails() : filmDetailContent.querySelector('.film-notes-body');
   let synopsis = body?.querySelector('.film-note-synopsis');
   if (body && synopsisText && !synopsis) {
-    const section = document.createElement('section');
+    const section = statusSection || document.createElement('section');
     section.className = 'film-note-section';
     const heading = document.createElement('h4');
     heading.textContent = 'Synopsis';
     heading.tabIndex = -1;
     synopsis = document.createElement('p');
     synopsis.className = 'film-note-synopsis';
-    section.append(heading, synopsis);
-    body.prepend(section);
+    if (statusSection) {
+      section.querySelector('h4')?.remove();
+      section.replaceChildren(heading, synopsis);
+    } else {
+      section.append(heading, synopsis);
+      body.prepend(section);
+    }
   }
   if (synopsis && synopsisText) synopsis.textContent = synopsisText;
   if (film.detail_load_status === 'loaded') {
-    status?.remove();
+    if (status?.isConnected) {
+      if (statusSection?.querySelector('.film-note-synopsis')) status.remove();
+      else (statusSection || status).remove();
+    }
     if (hadRetryFocus) {
       const heading = body?.querySelector('.film-note-synopsis')?.previousElementSibling;
       (heading || filmDetailContent).focus({ preventScroll: true });
@@ -838,7 +873,7 @@ function detailPosterFor(film, posterUrl, retryUrl = '', { responsive = true } =
   poster.className = `film-detail-poster${posterUrl ? ' film-detail-poster-trigger' : ''}`;
   if (posterUrl) {
     poster.type = 'button';
-    poster.setAttribute('aria-label', `View poster for ${film.title}`);
+    poster.setAttribute('aria-label', `View poster for ${[film.title, filmYearFor(film)].filter(Boolean).join(', ')}`);
     poster.addEventListener('click', () => openPosterViewer(film));
     const image = document.createElement('img');
     image.src = posterUrl;
@@ -1093,7 +1128,28 @@ function renderFilmDetails(film, retainFocus = false) {
       detailStatusCopy.textContent = 'Loading synopsis…';
       detailStatus.append(detailStatusCopy);
     }
-    supporting.append(detailStatus);
+    const body = notes?.querySelector('.film-notes-body') || null;
+    const section = document.createElement('section');
+    section.className = 'film-note-section';
+    const heading = document.createElement('h4');
+    heading.textContent = 'Synopsis';
+    heading.tabIndex = -1;
+    section.append(heading, detailStatus);
+    const existingSynopsis = body?.querySelector('.film-note-synopsis');
+    if (existingSynopsis) {
+      existingSynopsis.previousElementSibling.tabIndex = -1;
+      existingSynopsis.after(detailStatus);
+    } else if (body) body.prepend(section);
+    else {
+      const notesBody = document.createElement('div');
+      notesBody.className = 'film-notes-body';
+      const notesSection = document.createElement('section');
+      notesSection.className = 'film-notes';
+      notesSection.setAttribute('aria-label', 'Film details');
+      notesBody.append(section);
+      notesSection.append(notesBody);
+      supporting.prepend(notesSection);
+    }
   }
   const links = document.createElement('div');
   links.className = 'film-detail-links';
@@ -1142,15 +1198,26 @@ function renderFilmDetails(film, retainFocus = false) {
   shareDetails.append(shareSummary, shareInput, shareNotice, copyLink, copyStatus);
   links.append(shareDetails);
   copy.append(links);
+  const footerNavigation = detailNavigationFor(film, { footer: true });
+  if (footerNavigation) {
+    footerNavigation.classList.add('film-detail-navigation-footer');
+    supporting.append(footerNavigation);
+  }
   layout.append(copy, posterColumn, supporting);
   filmDetailContent.append(layout);
   const accentRequest = ++posterAccentRequest;
   filmDetailDialog.style.removeProperty('--poster-accent');
   samplePosterAccent(posterUrl, accentRequest);
   if (retainFocus) {
+    const position = detailNavigationFilms.indexOf(film);
+    const announcement = filmDetailDialog.querySelector('#film-navigation-announcement');
+    if (announcement && position >= 0) {
+      announcement.textContent = `${film.title}${filmYearFor(film) ? `, ${filmYearFor(film)}` : ''}. Film ${position + 1} of ${detailNavigationFilms.length}.`;
+    }
     filmDetailContent.scrollTop = 0;
-    const preferredFocus = filmDetailContent.querySelector(`#film-detail-${retainFocus}`);
-    const fallbackFocus = filmDetailContent.querySelector(retainFocus === 'next' ? '#film-detail-previous' : '#film-detail-next');
+    const focusDirection = retainFocus.replace('footer-', '');
+    const preferredFocus = filmDetailContent.querySelector(`#film-detail-${focusDirection}`);
+    const fallbackFocus = filmDetailContent.querySelector(focusDirection === 'next' ? '#film-detail-previous' : '#film-detail-next');
     const focusTarget = hasLongTitle ? title : preferredFocus?.disabled ? fallbackFocus : preferredFocus;
     if (hasLongTitle) focusTarget?.focus({ preventScroll: true });
     else focusTarget?.focus();
@@ -1178,7 +1245,7 @@ function ledgerRowFor(film) {
     const poster = document.createElement('a');
     poster.href = filmDetailButtonFor(film).href;
     poster.className = 'ledger-poster';
-    poster.setAttribute('aria-label', `Read details for ${film.title}`);
+    poster.setAttribute('aria-label', `Read details for ${[film.title, filmYearFor(film)].filter(Boolean).join(', ')}`);
     poster.addEventListener('click', (event) => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); filmDetailButtonFor(film).click(); });
     const image = document.createElement('img');
     image.src = posterUrl;
@@ -1200,7 +1267,15 @@ function ledgerRowFor(film) {
   const titleBlock = document.createElement('div');
   titleBlock.className = 'ledger-film-copy';
   const title = document.createElement('h3');
-  if (filmUrl) title.append(makeLink(film.title, filmUrl, 'ledger-film-title'));
+  if (filmUrl) {
+    const link = makeLink(film.title, filmUrl, 'ledger-film-title');
+    link.setAttribute('aria-label', `${[film.title, filmYearFor(film)].filter(Boolean).join(', ')} on Letterboxd (opens in a new tab)`);
+    const marker = document.createElement('span');
+    marker.textContent = ' ↗';
+    marker.setAttribute('aria-hidden', 'true');
+    link.append(marker);
+    title.append(link);
+  }
   else {
     const titleText = document.createElement('span');
     titleText.className = 'ledger-film-title';
@@ -1211,6 +1286,10 @@ function ledgerRowFor(film) {
   year.className = 'ledger-film-year';
   year.textContent = filmYearFor(film) || 'Year unknown';
   title.append(year);
+  const watchStatus = document.createElement('span');
+  watchStatus.className = 'ledger-watch-status';
+  watchStatus.textContent = film.watched ? 'Watched' : 'Unwatched';
+  title.append(watchStatus);
   titleBlock.append(title);
   titleBlock.append(filmDetailButtonFor(film));
   filmLayout.append(titleBlock);
@@ -1371,7 +1450,7 @@ function featuredFilmFor(film) {
   const poster = document.createElement('a');
   poster.href = filmDetailButtonFor(film).href;
   poster.className = 'featured-film-poster';
-  poster.setAttribute('aria-label', `Read details for ${film.title}, overall rank ${rankNumber}`);
+  poster.setAttribute('aria-label', `Read details for ${[film.title, filmYearFor(film)].filter(Boolean).join(', ')}, overall rank ${rankNumber}`);
   poster.addEventListener('click', (event) => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); filmDetailButtonFor(film).click(); });
   poster.append(featuredPosterMediaFor(film, posterUrl));
   const rank = document.createElement('span');

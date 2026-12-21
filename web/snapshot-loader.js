@@ -62,7 +62,7 @@ export function createSnapshotLoader({ elements, store, snapshotView }) {
         }
       }
       if (!rawSnapshotData) {
-        const response = await fetch('/data/snapshot.json', { cache: 'default' });
+        const response = await fetch('/data/snapshot.json', { cache: 'no-store' });
         if (!response.ok) throw new Error(`Snapshot request failed: ${response.status}`);
         snapshotFailureKind = 'json';
         rawSnapshotData = await response.json();

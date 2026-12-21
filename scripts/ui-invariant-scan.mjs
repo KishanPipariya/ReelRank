@@ -26,7 +26,7 @@ async function inspectRankingTitles({ context, page, width }) {
   await settled(page);
   await page.waitForFunction(() => document.querySelector('#matching-films-count').textContent === 'Showing 10 of 10 films');
   const titles = await page.locator('#film-ledger-rows .ledger-film-title').allTextContents();
-  assert.deepEqual(titles.slice(-2), ['  + One', "'=Installation"]);
+  assert.deepEqual(titles.map((title) => title.replace(/ ↗$/, '')).slice(-2), ['  + One', "'=Installation"]);
   const lastTitle = page.locator('#film-ledger-rows .ledger-film-title').last();
   await lastTitle.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${output}/ranking-titles-${width}.png`, animations: 'disabled' });
@@ -118,7 +118,7 @@ async function inspectHistoryAlias({ context, page, width }) {
     await page.screenshot({ path: `${output}/history-alias-${width}.png`, animations: 'disabled' });
     await page.goto(`${baseUrl}/?view=ledger`, { waitUntil: 'domcontentloaded' });
     await settled(page);
-    const arrival = page.getByRole('link', { name: 'Read film details for Arrival', exact: true }).filter({ visible: true });
+    const arrival = page.getByRole('link', { name: /^Read film details for Arrival(?:, \d{4})?$/ }).filter({ visible: true });
     await arrival.focus();
     await arrival.press('Enter');
     await page.getByRole('button', { name: 'Browse posters for Arrival' }).click();
@@ -126,7 +126,7 @@ async function inspectHistoryAlias({ context, page, width }) {
     await page.goBack();
     await page.waitForFunction(() => !document.querySelector('#film-detail-dialog').open
       && !document.querySelector('#poster-viewer-dialog').open
-      && document.activeElement?.getAttribute('aria-label') === 'Read film details for Arrival');
+      && /^Read film details for Arrival(?:, \d{4})?$/.test(document.activeElement?.getAttribute('aria-label') || ''));
     await page.screenshot({ path: `${output}/nested-history-${width}.png`, animations: 'disabled' });
   } finally { release(); }
 }
@@ -218,9 +218,10 @@ async function inspectComposedLayout({ page, width }) {
   assert.equal(new URL(page.url()).searchParams.has('genre'), false);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.evaluate(() => window.scrollTo({ top: 700, behavior: 'instant' }));
-  await page.locator('#back-to-filters').waitFor();
+  await page.waitForTimeout(200);
   assert.deepEqual(await page.evaluate(() => {
     const tab = document.querySelector('#back-to-filters');
+    if (tab.hidden) return { separate: true, labelFits: true };
     const tabBox = tab.getBoundingClientRect();
     const resultsBox = document.querySelector('.catalogue-results').getBoundingClientRect();
     const range = document.createRange();

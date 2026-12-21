@@ -19,7 +19,7 @@ export function createFilterControls({ state, sources, elements, actions }) {
     chip.type = 'button';
     chip.className = 'active-genre-chip';
     chip.textContent = `${label} ×`;
-    chip.setAttribute('aria-label', ariaLabel);
+    chip.setAttribute('aria-label', `${label}. ${ariaLabel}`);
     const fallback = container === elements.mobileFilterActiveFilters
       ? () => elements.mobileFilterCloseButton
       : activeChipFallback;
@@ -63,7 +63,7 @@ export function createFilterControls({ state, sources, elements, actions }) {
       chip.type = 'button';
       chip.className = 'selected-genre-chip selected-source-list-chip';
       chip.textContent = `${label} ×`;
-      chip.setAttribute('aria-label', `Remove ${label} source list filter`);
+      chip.setAttribute('aria-label', `List: ${label}. Remove source list filter`);
       bindChipRemoval(chip, elements.selectedSourceLists, () => actions.toggleSourceList(url),
         () => elements.selectedSourceLists.closest('details')?.querySelector('summary'));
       elements.selectedSourceLists.append(chip);
@@ -99,7 +99,7 @@ export function createFilterControls({ state, sources, elements, actions }) {
       removeMark.setAttribute('aria-hidden', 'true');
       removeMark.textContent = '×';
       chip.append(labelNode, removeMark);
-      chip.setAttribute('aria-label', `Remove ${label} source list filter`);
+      chip.setAttribute('aria-label', `List: ${label}. Remove source list filter`);
       bindChipRemoval(chip, elements.activeSourceListFilters, () => actions.toggleSourceList(url), activeChipFallback);
       elements.activeSourceListFilters.append(chip);
     });
@@ -119,7 +119,12 @@ export function createFilterControls({ state, sources, elements, actions }) {
       : 'No filters selected';
     elements.mobileFilterClearButton.disabled = selectedFilterCount === 0;
     elements.mobileFilterActiveFilters.replaceChildren();
-    elements.mobileFilterActiveFilters.hidden = selectedFilterCount === 0;
+    const query = elements.searchInput.value.trim();
+    elements.mobileFilterActiveFilters.hidden = selectedFilterCount === 0 && !query;
+    if (query) {
+      appendFacetChip(elements.mobileFilterActiveFilters, `Search: ${query}`, 'Clear search',
+        () => actions.clearQuery({ focus: false }));
+    }
     if (state.filter !== 'all') {
       const label = state.filter === 'watched' ? 'Watched' : 'Unwatched';
       appendFacetChip(elements.mobileFilterActiveFilters, label, `Remove ${state.filter} filter`, () => actions.setWatchFilter('all'));
@@ -184,6 +189,9 @@ export function createFilterControls({ state, sources, elements, actions }) {
     elements.catalogFilterCount.hidden = totalActiveFilterCount === 0;
     elements.catalogFilterCount.textContent = totalActiveFilterCount ? String(totalActiveFilterCount) : '';
     elements.catalogFilterCount.setAttribute('aria-label', `${totalActiveFilterCount} active ${totalActiveFilterCount === 1 ? 'filter' : 'filters'}`);
+    elements.catalogFiltersTrigger.setAttribute('aria-label', totalActiveFilterCount
+      ? `Filters, ${totalActiveFilterCount} additional ${totalActiveFilterCount === 1 ? 'filter' : 'filters'} active`
+      : 'Filters');
     elements.clearSourceListsButton.hidden = state.sourceLists.length === 0;
     renderSelectedSourceLists();
     renderActiveViewFilters();

@@ -39,7 +39,7 @@ async function checkOpener({ context, page, width }) {
   await context.route('**/data/snapshot.json', (route) => route.fulfill({ json: snapshot }));
   await page.goto(`${baseUrl}/?view=ledger`);
   await settled(page);
-  const links = ['Arrival', 'Arrival: Festival Cut'].map((title) => page.getByRole('link', { name: `Read film details for ${title}`, exact: true }));
+  const links = ['Arrival', 'Arrival: Festival Cut'].map((title) => page.getByRole('link', { name: new RegExp(`^Read film details for ${title}(?:, \\d{4})?$`) }));
   const filmKeys = await Promise.all(links.map(async (link) => new URL(await link.getAttribute('href')).searchParams.get('film')));
   assert.notEqual(...filmKeys);
   await links[1].press('Enter');
@@ -81,7 +81,7 @@ async function checkFilterState({ page, width }) {
 
   await page.goto(`${baseUrl}/?view=ledger&dir=rtl&text=200`);
   await settled(page);
-  const opener = page.getByRole('link', { name: 'Read film details for Arrival', exact: true });
+  const opener = page.getByRole('link', { name: /^Read film details for Arrival(?:, \d{4})?$/ });
   await opener.press('Enter');
   const dialog = page.locator('#film-detail-dialog');
   await dialog.getByRole('button', { name: 'Filter by Science Fiction', exact: true }).press('Enter');
@@ -101,7 +101,7 @@ async function checkGenreDisclosure({ context, page, width }) {
     await context.route('**/data/snapshot.json', (route) => route.fulfill({ json: snapshot }));
     await page.goto(`${baseUrl}/?view=ledger&dir=rtl&text=200`);
     await settled(page);
-    await page.getByRole('link', { name: 'Read film details for Arrival', exact: true }).press('Enter');
+    await page.getByRole('link', { name: /^Read film details for Arrival(?:, \d{4})?$/ }).press('Enter');
     const group = page.locator('#film-detail-dialog[open] .film-detail-genres');
     const more = group.locator('.genre-tag-more');
     const visibleGenres = () => group.locator('[data-genre]').evaluateAll((tags) => tags.map((tag) => tag.dataset.genre));
@@ -139,8 +139,8 @@ async function checkGenreDisclosure({ context, page, width }) {
     await context.route('**/data/snapshot.json', (route) => route.fulfill({ json: snapshot }));
     await page.goto(`${baseUrl}/?view=ledger&dir=rtl&text=200`);
     await settled(page);
-    await page.getByRole('link', { name: 'Read film details for Arrival', exact: true }).press('Enter');
-    await page.getByRole('button', { name: 'View poster for Arrival', exact: true }).tap();
+    await page.getByRole('link', { name: /^Read film details for Arrival(?:, \d{4})?$/ }).press('Enter');
+    await page.getByRole('button', { name: /^View poster for Arrival(?:, \d{4})?$/ }).tap();
     const zoom = page.locator('#poster-viewer-zoom');
     await page.waitForFunction(() => !document.querySelector('#poster-viewer-zoom').disabled);
     await zoom.press('Enter');

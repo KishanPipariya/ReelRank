@@ -10,6 +10,7 @@ import { createCatalogueStore } from './catalogue-store.js';
 import { languageLabel } from './catalogue-text.js';
 import { collectElements } from './dom-elements.js';
 import { createFacetOptions } from './facet-options.js';
+import { createDirectorFilter } from './director-filter.js';
 import { createFilmDetail } from './film-detail.js';
 import { createFilmFragments } from './film-fragments.js';
 import { createFilterControls } from './filter-controls.js';
@@ -58,6 +59,7 @@ const state = {
 
 // Several modules need each other. These helpers look up the finished module when they run.
 function render(options) {
+  directorFilter.update();
   return renderer.render(options);
 }
 function getFilmNavigation() {
@@ -78,6 +80,7 @@ const catalogueHistory = createCatalogueHistory({
 const catalogueActions = createCatalogueActions({
   elements, state, sourceLabels, catalogueHistory, savePreferences, syncControls, render,
 });
+const directorFilter = createDirectorFilter({ state, store, toggleDirector: catalogueActions.toggleDirector });
 const catalogueQuery = createCatalogueQuery({ elements, state, store, sourceLabels });
 const facetOptions = createFacetOptions({
   elements,
@@ -94,6 +97,7 @@ const filterControls = createFilterControls({
   sources: () => store.availableSourceLists,
   elements,
   actions: {
+    clearQuery: catalogueActions.clearQuery,
     toggleGenre: catalogueActions.toggleGenre,
     toggleDirector: catalogueActions.toggleDirector,
     toggleSourceList: catalogueActions.toggleSourceList,
@@ -122,11 +126,12 @@ const fragments = createFilmFragments({
 const programmeControls = createProgrammeControls({ elements, state, store, catalogueQuery });
 const backToFilters = createBackToFilters({ elements, state, store });
 const mobileFilterDialog = createMobileFilterDialog({
-  elements, lockModalScroll, unlockModalScroll, render, resetCatalogView: () => catalogueControls.resetCatalogView(),
+  elements, state, lockModalScroll, unlockModalScroll, render, resetCatalogView: () => catalogueControls.resetCatalogView(),
 });
 const renderer = createCatalogueRenderer({
   elements,
   state,
+  selectionActions: catalogueActions,
   store,
   catalogueQuery,
   facetOptions,
@@ -156,7 +161,7 @@ const filmDetail = createFilmDetail({
   lockModalScroll, unlockModalScroll,
 });
 const catalogueControls = createCatalogueControls({
-  elements, state, actions: catalogueActions, catalogueHistory, facetOptions, render, getFilmNavigation,
+  elements, state, actions: catalogueActions, catalogueHistory, facetOptions, render, getFilmNavigation, mobileFilterDialog,
 });
 const snapshotView = createSnapshotView({
   elements, store, readPreferences, searchScope, catalogueQuery, facetOptions, renderer,
@@ -181,12 +186,12 @@ invalidatePreferencesUndo = bindSavedViewControls({
 snapshotView.bind();
 bindFilterDisclosures({ elements, mobileFilterDialog, facetOptions, render });
 catalogueControls.bind();
-bindSearchInput({ elements, state, catalogueHistory, render });
+const searchControls = bindSearchInput({ elements, state, catalogueHistory, render });
 facetOptions.bind();
 programmeControls.bind();
 filmDetail.bind();
 backToFilters.bind();
-bindKeyboardShortcuts({ elements, state, actions: catalogueActions, catalogueHistory, mobileFilterDialog });
+bindKeyboardShortcuts({ elements, state, actions: catalogueActions, catalogueHistory, mobileFilterDialog, searchControls });
 snapshotLoader.bind();
 
 elements.searchInput.value = state.query;

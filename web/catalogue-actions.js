@@ -6,8 +6,8 @@ import { canonicalSourceLists } from './source-lists.js';
 export function createCatalogueActions({ elements, state, sourceLabels, catalogueHistory, savePreferences, syncControls, render }) {
   const { searchInput } = elements;
 
-  function commitCatalogueChange() {
-    state.visibleLimit = initialFilmLimit;
+  function commitCatalogueChange({ resetVisible = true } = {}) {
+    if (resetVisible) state.visibleLimit = initialFilmLimit;
     syncControls();
     catalogueHistory.updateUrlState();
     render();
@@ -33,12 +33,12 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
     collectionTitle.scrollIntoView({ behavior: 'auto', block: 'start' });
   }
 
-  function toggleDirector(director) {
+  function toggleDirector(director, { keepFocus = false } = {}) {
     state.directors = state.directors.includes(director)
       ? state.directors.filter((selected) => selected !== director)
       : [...state.directors, director].sort((left, right) => left.localeCompare(right));
     commitCatalogueChange();
-    focusCollectionTitleAfterFilter();
+    if (!keepFocus) focusCollectionTitleAfterFilter();
   }
 
   function setCountry(country) {
@@ -77,9 +77,11 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
   }
 
   function setView(view) {
-    state.view = view === 'ledger' ? 'ledger' : 'posters';
+    const nextView = view === 'ledger' ? 'ledger' : 'posters';
+    if (state.view === nextView) return;
+    state.view = nextView;
     savePreferences({ view: state.view });
-    commitCatalogueChange();
+    commitCatalogueChange({ resetVisible: false });
   }
 
   function captureSavedView() {
@@ -101,14 +103,14 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
     if (!new URLSearchParams(window.location.search).has('view')) return state.view;
   }
 
-  function clearQuery() {
+  function clearQuery({ focus = true } = {}) {
     catalogueHistory.beginSearchEdit();
     searchInput.value = '';
     if (state.sort === 'relevance') state.sort = 'rank';
     state.visibleLimit = initialFilmLimit;
     catalogueHistory.commitSearchEdit();
     render();
-    searchInput.focus();
+    if (focus) searchInput.focus();
   }
 
   return {

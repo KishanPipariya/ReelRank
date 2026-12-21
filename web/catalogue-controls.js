@@ -1,14 +1,15 @@
 import { initialFilmLimit, filmBatchSize } from './catalogue-pagination.js';
 // Binds the catalogue controls that change the view: watch filters, sorting, clear buttons, and more.
-export function createCatalogueControls({ elements, state, actions, catalogueHistory, facetOptions, render, getFilmNavigation }) {
+export function createCatalogueControls({ elements, state, actions, catalogueHistory, facetOptions, render, getFilmNavigation, mobileFilterDialog }) {
   const {
     clearQueryButton, emptyClearQuery, emptyClearFilters, emptyEditGenres, posterDisplayButton,
     ledgerDisplayButton, searchInput, loadMoreButton, sortSelect, decadeOptions, runtimeOptions, genreFilter,
-    genreSearchInput, clearGenresButton, sourceListSearch, clearSourceListsButton, selectedGenres,
+    genreSearchInput, clearGenresButton, sourceListSearch, clearSourceListsButton,
     catalogFilters, catalogFilterDialog, mobileFilterCloseButton, clearSearchStateButton
   } = elements;
 
   function resetCatalogView({ clearQueryText = false, focusSearch = true } = {}) {
+    catalogueHistory.commitSearchEdit();
     catalogueHistory.cancelPendingSearchUpdate();
     genreSearchInput.value = '';
     sourceListSearch.value = '';
@@ -46,14 +47,17 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
     clearQueryButton.addEventListener('click', actions.clearQuery);
     emptyClearQuery.addEventListener('click', actions.clearQuery);
     emptyClearFilters.addEventListener('click', () => resetCatalogView());
+    document.querySelector('#empty-watch-switch').addEventListener('click', (event) => {
+      actions.setWatchFilter(event.currentTarget.dataset.filter);
+      document.querySelector('#catalogue-results').focus();
+    });
     emptyEditGenres.addEventListener('click', (event) => {
       event.stopPropagation();
       catalogFilters.open = true;
+      mobileFilterDialog.open();
       genreFilter.open = true;
       genreFilter.scrollIntoView({ block: 'center' });
-      const firstSelectedGenre = selectedGenres.querySelector('button');
-      if (firstSelectedGenre) firstSelectedGenre.focus({ preventScroll: true });
-      else genreFilter.querySelector('summary')?.focus({ preventScroll: true });
+      genreSearchInput.focus({ preventScroll: true });
     });
     sortSelect.addEventListener('change', () => {
       catalogueHistory.cancelPendingSearchUpdate();

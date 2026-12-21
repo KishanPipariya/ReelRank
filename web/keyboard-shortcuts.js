@@ -1,13 +1,22 @@
 // Keyboard shortcuts for the catalogue: slash to search and Escape to close or clear.
-export function bindKeyboardShortcuts({ elements, state, actions, catalogueHistory, mobileFilterDialog }) {
+export function bindKeyboardShortcuts({ elements, state, actions, catalogueHistory, mobileFilterDialog, searchControls }) {
   const {
-    programmeShareDetails, filmDetailDialog, posterViewerDialog, searchInput, genreFilter, genreFilterTrigger,
-    sourceListFilter, catalogFilters, catalogFiltersTrigger, catalogFilterDialog,
+    filmDetailDialog, posterViewerDialog, searchInput, catalogFilters, catalogFiltersTrigger, catalogFilterDialog,
     catalogueToolsDisclosure
   } = elements;
 
-  document.addEventListener('keydown', (event) => {
+  document.addEventListener('keydown', async (event) => {
+    if (event.isComposing || event.keyCode === 229 || searchInput.dataset.composing === 'true') return;
     if (filmDetailDialog.open || posterViewerDialog.open) return;
+    const focusedOpenDisclosure = document.activeElement.closest('details[open]');
+    if (event.key === 'Escape' && focusedOpenDisclosure
+      && (catalogFilters.contains(focusedOpenDisclosure) || catalogFilterDialog.contains(focusedOpenDisclosure))
+      && focusedOpenDisclosure !== catalogFilters) {
+      event.preventDefault();
+      focusedOpenDisclosure.open = false;
+      focusedOpenDisclosure.querySelector(':scope > summary')?.focus();
+      return;
+    }
     if (event.key === 'Escape' && catalogFilterDialog.open) {
       event.preventDefault();
       mobileFilterDialog.close();
@@ -23,42 +32,11 @@ export function bindKeyboardShortcuts({ elements, state, actions, catalogueHisto
       searchInput.blur();
       return;
     }
-    if (event.key === 'Escape' && genreFilter.open && genreFilter.getClientRects().length > 0) {
-      event.preventDefault();
-      genreFilter.open = false;
-      genreFilterTrigger.focus();
-      return;
-    }
-    if (event.key === 'Escape' && sourceListFilter.open && sourceListFilter.getClientRects().length > 0) {
-      event.preventDefault();
-      sourceListFilter.open = false;
-      sourceListFilter.querySelector('summary').focus();
-      return;
-    }
-    if (
-      event.key === 'Escape'
-      && programmeShareDetails.open
-      && programmeShareDetails.contains(document.activeElement)
-      && programmeShareDetails.getClientRects().length > 0
-    ) {
-      event.preventDefault();
-      programmeShareDetails.open = false;
-      programmeShareDetails.querySelector('summary').focus();
-      return;
-    }
-    const focusedOpenDisclosure = document.activeElement.closest('details[open]');
-    if (event.key === 'Escape' && focusedOpenDisclosure && catalogFilters.contains(focusedOpenDisclosure)) {
+    if (event.key === 'Escape' && focusedOpenDisclosure
+      && catalogueToolsDisclosure.contains(focusedOpenDisclosure)) {
       event.preventDefault();
       focusedOpenDisclosure.open = false;
       focusedOpenDisclosure.querySelector(':scope > summary')?.focus();
-      return;
-    }
-    const openCatalogueToolGroup = [...document.querySelectorAll('.catalogue-tool-group[open]')]
-      .find((disclosure) => disclosure.getClientRects().length > 0);
-    if (event.key === 'Escape' && openCatalogueToolGroup) {
-      event.preventDefault();
-      openCatalogueToolGroup.open = false;
-      openCatalogueToolGroup.querySelector('summary').focus();
       return;
     }
     if (event.key === 'Escape' && catalogueToolsDisclosure.open) {
@@ -78,8 +56,13 @@ export function bindKeyboardShortcuts({ elements, state, actions, catalogueHisto
       searchInput.focus();
     }
     if (event.key === 'Enter' && document.activeElement === searchInput) {
+      event.preventDefault();
       catalogueHistory.commitSearchEdit();
-      searchInput.blur();
+      const current = await searchControls.flush();
+      if (!current || document.activeElement !== searchInput) return;
+      const results = document.querySelector('#catalogue-results');
+      results.focus({ preventScroll: true });
+      results.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
   });
 }

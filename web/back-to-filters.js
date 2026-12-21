@@ -1,5 +1,6 @@
 import { languageLabel } from './catalogue-text.js';
 import { sourceListLabel } from './source-list-label.js';
+import { bindLedgerHeading } from './ledger-heading.js';
 
 // The "Back to filters" shortcuts and the ledger overflow hint.
 export function createBackToFilters({ elements, state, store }) {
@@ -20,10 +21,11 @@ export function createBackToFilters({ elements, state, store }) {
         floatingHidden = [...document.querySelectorAll('#main-content a[href], #main-content button:not([disabled]), #main-content summary, #main-content input, #main-content select, #main-content textarea, #main-content [tabindex="0"]')]
           .some((element) => {
             if (element === backToFiltersButton || element === ledgerBackToFiltersButton || element.closest('.film-detail-dialog, .poster-viewer-dialog')) return false;
-            const style = getComputedStyle(element);
-            if (style.visibility === 'hidden' || style.pointerEvents === 'none' || !element.getClientRects().length) return false;
             const bounds = element.getBoundingClientRect();
-            return bounds.left < shortcut.right && bounds.right > shortcut.left && bounds.top < shortcut.bottom && bounds.bottom > shortcut.top;
+            if (bounds.right <= shortcut.left || bounds.left >= shortcut.right
+              || bounds.bottom <= shortcut.top || bounds.top >= shortcut.bottom) return false;
+            const style = getComputedStyle(element);
+            return style.visibility !== 'hidden' && style.pointerEvents !== 'none' && element.getClientRects().length > 0;
           });
       }
     }
@@ -70,6 +72,7 @@ export function createBackToFilters({ elements, state, store }) {
   }
 
   function bind() {
+    bindLedgerHeading(filmLedgerView, ledgerBackToFiltersButton.parentElement);
     filmLedgerView.querySelector('.film-ledger-scroll').addEventListener('focusin', (event) => {
       if (document.documentElement.dataset.inputModality !== 'keyboard') return;
       const target = event.target.closest('a, button, [tabindex]');
@@ -82,7 +85,9 @@ export function createBackToFilters({ elements, state, store }) {
         const shortcut = ledgerBackToFiltersButton.parentElement;
         const shortcutBounds = shortcut.getBoundingClientRect();
         const shortcutIsPinned = !shortcut.hidden && shortcutBounds.top <= 0 && shortcutBounds.bottom > 0;
-        const safeTop = shortcutIsPinned ? Math.max(scrollBounds.top, shortcutBounds.bottom + 8) : scrollBounds.top + 8;
+        const heading = filmLedgerView.querySelector('.ledger-floating-head');
+        const headingBottom = heading.hidden ? 0 : heading.getBoundingClientRect().bottom;
+        const safeTop = Math.max(scrollBounds.top, shortcutIsPinned ? shortcutBounds.bottom : 0, headingBottom) + 8;
         const block = targetBounds.top < safeTop ? 'start' : targetBounds.bottom > scrollBounds.bottom ? 'end' : 'nearest';
         const inline = targetBounds.left < scrollBounds.left ? 'start' : targetBounds.right > scrollBounds.right ? 'end' : 'nearest';
         target.scrollIntoView({ block, inline, behavior: 'instant' });
@@ -90,7 +95,14 @@ export function createBackToFilters({ elements, state, store }) {
     });
     backToFiltersButton.addEventListener('click', returnToFilters);
     ledgerBackToFiltersButton.addEventListener('click', returnToFilters);
-    window.addEventListener('scroll', updateBackToFiltersVisibility, { passive: true });
+    let scrollFrame = 0;
+    window.addEventListener('scroll', () => {
+      if (scrollFrame) return;
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0;
+        updateBackToFiltersVisibility();
+      });
+    }, { passive: true });
     window.addEventListener('resize', () => {
       updateBackToFiltersVisibility();
       updateLedgerOverflowHint();

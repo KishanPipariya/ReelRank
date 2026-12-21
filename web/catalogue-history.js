@@ -7,6 +7,7 @@ import { parseUrlState, urlForState } from './url-state.js';
 export function createCatalogueHistory({ elements, state, getFilmNavigation, updateSearchScopeCount, syncControls, render }) {
   const { searchInput } = elements;
   let searchUrlTimer;
+  let searchEntry;
 
   function updateUrlState({ replace = false } = {}) {
     const query = searchInput.value.trim();
@@ -42,21 +43,34 @@ export function createCatalogueHistory({ elements, state, getFilmNavigation, upd
   function beginSearchEdit() {
     if (state.searchEditing) return;
     state.searchEditing = true;
-    // Keep the previous committed view in history while the live query replaces
-    // the current entry, so Back returns to the prior view instead of each pause.
-      window.history.pushState(entryMetadata(window.history.state, state.visibleLimit, window.scrollY), '', window.location.href);
+    searchEntry = {
+      url: window.location.href,
+      query: new URL(window.location.href).searchParams.get('q') || '',
+      sort: state.sort,
+      metadata: entryMetadata(window.history.state, state.visibleLimit, window.scrollY),
+    };
   }
 
   function commitSearchEdit() {
     window.clearTimeout(searchUrlTimer);
     if (!state.searchEditing) return;
     updateUrlState({ replace: true });
+    if (searchEntry) {
+      const finalUrl = window.location.href;
+      const finalState = window.history.state;
+      window.history.replaceState(searchEntry.metadata, '', searchEntry.url);
+      if (finalUrl !== searchEntry.url && (searchInput.value.trim() !== searchEntry.query || state.sort !== searchEntry.sort)) {
+        window.history.pushState(finalState, '', finalUrl);
+      }
+      searchEntry = null;
+    }
     state.searchEditing = false;
   }
 
   function restoreUrlState() {
     window.clearTimeout(searchUrlTimer);
     state.searchEditing = false;
+    searchEntry = null;
     Object.assign(state, parseUrlState(window.location.search));
     searchInput.value = state.query;
     state.sourceLists = canonicalSourceLists(state.sourceLists);

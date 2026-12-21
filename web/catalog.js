@@ -54,6 +54,12 @@ function literalSearchText(value) {
   return String(value || '').normalize('NFKC').replace(/\p{Variation_Selector}/gu, '').trim();
 }
 
+const internalSearchPunctuation = /(?<=\p{L})['’‐‑–—·.-](?=\p{L})/u;
+
+function joinedSearchText(value) {
+  return normalizeSearchText(String(value || '').replace(/(?<=\p{L})['’‐‑–—·.-](?=\p{L})/gu, ''));
+}
+
 function yieldToCatalogueTask() {
   if (typeof globalThis.scheduler?.yield === 'function') return globalThis.scheduler.yield();
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -124,6 +130,7 @@ export function matchesFilm(film, filters, sourceListUrls = film._sourceListUrls
     cached = {
       source: searchText,
       normalized: normalizeSearchText(searchText),
+      joined: internalSearchPunctuation.test(searchText) ? joinedSearchText(searchText) : '',
       literal: literalSearchText(searchText).toLocaleLowerCase(),
     };
     normalizedSearchCache.set(film, cached);
@@ -136,7 +143,7 @@ export function matchesFilm(film, filters, sourceListUrls = film._sourceListUrls
       && (!otherLiteral || cached.literal.includes(otherLiteral));
   }
   const normalizedText = cached.normalized;
-  return terms.every((term) => normalizedText.includes(term))
+  return terms.every((term) => normalizedText.includes(term) || cached.joined.includes(term))
     && emojiTerms.every((term) => cached.emojiGraphemes?.has(term));
 }
 
@@ -215,6 +222,7 @@ function relevanceScoreForContext(film, { normalizedQuery, terms, literal, rawQu
   const directors = (Array.isArray(film.directors) ? film.directors : []).map(normalizeSearchText);
   const titleScore = titleRelevanceScore(titleValues, normalizedTitles, rawQuery);
   if (titleScore !== null) return titleScore;
+  if (titleValues.some((value) => internalSearchPunctuation.test(value) && joinedSearchText(value) === normalizedQuery)) return 0;
   const withoutYear = terms.filter((term) => !/^\d{4}$/.test(term)).join(' ');
   const yearTerms = terms.filter((term) => /^\d{4}$/.test(term));
   const knownYears = [filmYearFor(film), supportedYear(film.letterboxd_year)].filter(Boolean);
@@ -228,9 +236,14 @@ function relevanceScoreForContext(film, { normalizedQuery, terms, literal, rawQu
     if (yearlessTitleScore !== null && normalizedTitles.includes(withoutYear)) return yearlessTitleScore;
   }
   const meaningfulTerms = terms.filter((term) => term.length >= 3);
+  if (meaningfulTerms.length && titleValues.some((value) => internalSearchPunctuation.test(value)
+    && meaningfulTerms.every((term) => joinedSearchText(value).includes(term)))) return 1;
   if ([title, letterboxdTitle, originalTitle].some((value) => value && withoutYear && value === withoutYear)) return 1;
   if ([title, letterboxdTitle, originalTitle].some((value) => value && meaningfulTerms.some((term) => value.includes(term)))) return 1;
   const directorTerms = terms.filter((term) => !yearTerms.includes(term) && term.length >= 3);
+  if (directorTerms.length && Array.isArray(film.directors)
+    && film.directors.some((value) => internalSearchPunctuation.test(value)
+      && directorTerms.every((term) => joinedSearchText(value).includes(term)))) return 2;
   if (directorTerms.length && directors.some((value) => directorTerms.every((term) => value.includes(term)))) return 2;
   return 3;
 }

@@ -29,6 +29,7 @@ export function createSearchScope({ elements }) {
 export function bindSearchInput({ elements, state, catalogueHistory, render }) {
   const { searchInput } = elements;
   let searchRenderTimer = 0;
+  let searchRevision = 0;
 
   function enforceSearchLength() {
     const value = searchInput.value;
@@ -42,7 +43,7 @@ export function bindSearchInput({ elements, state, catalogueHistory, render }) {
   }
 
   searchInput.addEventListener('beforeinput', (event) => {
-    if (event.isComposing || !event.inputType.startsWith('insert')) return;
+    if (event.isComposing || searchInput.dataset.composing === 'true' || !event.inputType?.startsWith('insert')) return;
     const inserted = typeof event.data === 'string'
       ? event.data
       : event.dataTransfer?.getData('text/plain');
@@ -59,7 +60,9 @@ export function bindSearchInput({ elements, state, catalogueHistory, render }) {
   });
 
   searchInput.addEventListener('input', (event) => {
-    if (!event.isComposing) enforceSearchLength();
+    searchRevision += 1;
+    if (event.isComposing || searchInput.dataset.composing === 'true') return;
+    enforceSearchLength();
     catalogueHistory.beginSearchEdit();
     if (!searchInput.value.trim() && state.sort === 'relevance') state.sort = 'rank';
     state.visibleLimit = initialFilmLimit;
@@ -67,8 +70,24 @@ export function bindSearchInput({ elements, state, catalogueHistory, render }) {
     window.clearTimeout(searchRenderTimer);
     searchRenderTimer = window.setTimeout(() => { void render(); }, 120);
   });
+  searchInput.addEventListener('compositionstart', () => {
+    searchInput.dataset.composing = 'true';
+    window.clearTimeout(searchRenderTimer);
+    catalogueHistory.cancelPendingSearchUpdate();
+  });
   searchInput.addEventListener('compositionend', () => {
-    if (enforceSearchLength()) searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    delete searchInput.dataset.composing;
+    enforceSearchLength();
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
   });
   searchInput.addEventListener('blur', catalogueHistory.commitSearchEdit);
+  return {
+    async flush() {
+      const revision = searchRevision;
+      const query = searchInput.value;
+      window.clearTimeout(searchRenderTimer);
+      await render();
+      return revision === searchRevision && query === searchInput.value;
+    },
+  };
 }

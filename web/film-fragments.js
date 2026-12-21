@@ -1,3 +1,4 @@
+import { filmYearFor } from './catalog.js';
 import { setGenreLabel } from './film-components.js';
 import { filmIdentifier } from './film-navigation.js';
 import { canonicalLanguageCode } from './language-label.js';
@@ -338,7 +339,8 @@ export function createFilmFragments({
     button.href = getFilmDetailUrl(film).href;
     button.className = 'film-detail-trigger';
     button.textContent = 'Film details';
-    button.setAttribute('aria-label', `Read film details for ${film.title}`);
+    const year = filmYearFor(film);
+    button.setAttribute('aria-label', `Read film details for ${[film.title, year].filter(Boolean).join(', ')}`);
     button.addEventListener('click', (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault(); openFilmDetails(film);

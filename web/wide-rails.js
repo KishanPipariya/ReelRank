@@ -43,7 +43,37 @@ function updateArtwork() {
   });
 }
 
+function updateSectionLocation() {
+  const nav = document.querySelector('#wide-section-nav');
+  if (!nav.getClientRects().length) return;
+  const links = [...nav.querySelectorAll('a[href^="#"]')].filter((link) => !link.hidden);
+  const overview = links[0];
+  const collection = links[1];
+  const topFilms = links[2];
+  const threshold = Math.min(160, window.innerHeight * 0.25);
+  const collectionBox = document.querySelector('#collection-title').getBoundingClientRect();
+  const top = topFilms && !topFilms.hidden ? document.querySelector('#top-billed') : null;
+  const topBox = top && !top.hidden ? top.getBoundingClientRect() : null;
+  const current = topBox && topBox.top <= threshold && topBox.bottom > threshold
+    ? topFilms : collectionBox.top <= threshold ? collection : overview;
+  for (const link of links) {
+    if (link === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+
 export function bindWideRails({ filters, searchInput, clearFilters }) {
+  let sectionFrame = 0;
+  const scheduleSectionUpdate = () => {
+    if (sectionFrame) return;
+    sectionFrame = requestAnimationFrame(() => {
+      sectionFrame = 0;
+      updateSectionLocation();
+    });
+  };
+  window.addEventListener('scroll', scheduleSectionUpdate, { passive: true });
+  window.addEventListener('resize', scheduleSectionUpdate);
+  scheduleSectionUpdate();
   artworkMedia = window.matchMedia('(min-width: 2200px) and (forced-colors: none)');
   reducedTransparency = window.matchMedia('(prefers-reduced-transparency: reduce)');
   document.querySelectorAll('.wide-artwork img').forEach((image) => {
@@ -75,38 +105,62 @@ export function bindWideRails({ filters, searchInput, clearFilters }) {
   });
 }
 
-export function updateWideRails({ state, query, matchingCount, sources, hasActiveSelection, hasTopFilms, films }) {
+export function updateWideRails({ state, query, matchingCount, sources, hasActiveSelection, hasTopFilms, films, actions }) {
   if (artworkFilms !== films) {
     artworkFilms = films;
     updateArtwork();
   }
   document.querySelector('#wide-top-films-link').hidden = !hasTopFilms;
+  requestAnimationFrame(updateSectionLocation);
   const panel = document.querySelector('#wide-selection');
+  if (!hasActiveSelection && panel.contains(document.activeElement)) {
+    document.querySelector('#wide-open-filters').focus({ preventScroll: true });
+  }
   panel.hidden = !hasActiveSelection;
   document.querySelector('#wide-clear-filters').hidden = !(state.filter !== 'all'
     || state.genres.length || state.directors.length || state.sourceLists.length
     || state.country || state.language || state.decade !== '' || state.runtime);
   if (!hasActiveSelection) return;
 
-  const labels = [
-    query ? `Search: ${query}` : '',
-    state.filter !== 'all' ? (state.filter === 'watched' ? 'Watched' : 'Unwatched') : '',
-    ...state.genres.map((genre) => `Genre: ${genre}`),
-    ...state.directors.map((director) => `Director: ${director}`),
-    ...state.sourceLists.map((url) => `List: ${sourceListLabel(url, sources)}`),
-    state.country ? `Country: ${state.country}` : '',
-    state.language ? `Language: ${languageNameFor(state.language)}` : '',
-    state.decade !== '' ? `${state.decade}s` : '',
-    state.runtime ? (state.runtime === 'under-90' ? 'Under 90 min' : state.runtime === '90-120' ? '90–120 min' : 'Over 120 min') : '',
+  const entries = [
+    query ? ['Search: ' + query, () => actions.clearQuery({ focus: false })] : null,
+    state.filter !== 'all' ? [state.filter === 'watched' ? 'Watched' : 'Unwatched', () => actions.setWatchFilter('all')] : null,
+    ...state.genres.map((genre) => ['Genre: ' + genre, () => actions.toggleGenre(genre)]),
+    ...state.directors.map((director) => ['Director: ' + director, () => actions.toggleDirector(director, { keepFocus: true })]),
+    ...state.sourceLists.map((url) => ['List: ' + sourceListLabel(url, sources), () => actions.toggleSourceList(url)]),
+    state.country ? ['Country: ' + state.country, () => actions.setCountry('')] : null,
+    state.language ? ['Language: ' + languageNameFor(state.language), () => actions.setLanguage('')] : null,
+    state.decade !== '' ? [state.decade + 's', () => actions.setDecade('')] : null,
+    state.runtime ? [state.runtime === 'under-90' ? 'Under 90 min' : state.runtime === '90-120' ? '90–120 min' : 'Over 120 min', () => actions.setRuntime('')] : null,
   ].filter(Boolean);
   document.querySelector('#wide-match-count').textContent = `${matchingCount.toLocaleString('en-US')} matching ${matchingCount === 1 ? 'film' : 'films'}`;
   const list = document.querySelector('#wide-filter-list');
-  const key = JSON.stringify(labels);
+  const key = JSON.stringify(entries.map(([label]) => label));
   if (list.dataset.selection === key) return;
+  const focusedIndex = [...list.querySelectorAll('button')].indexOf(document.activeElement);
   list.dataset.selection = key;
-  list.replaceChildren(...labels.map((label) => {
+  list.replaceChildren(...entries.map(([label, remove]) => {
     const item = document.createElement('li');
-    item.textContent = label;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label + ' ×';
+    button.setAttribute('aria-label', label + '. Remove selection');
+    button.addEventListener('click', () => {
+      const index = [...list.querySelectorAll('button')].indexOf(button);
+      if (list.querySelectorAll('button').length === 1) {
+        document.querySelector('#wide-open-filters').focus({ preventScroll: true });
+        remove();
+        return;
+      }
+      remove();
+      const remaining = list.querySelectorAll('button');
+      (remaining[Math.min(index, remaining.length - 1)] || document.querySelector('#wide-open-filters')).focus({ preventScroll: true });
+    });
+    item.append(button);
     return item;
   }));
+  if (focusedIndex >= 0) {
+    const buttons = list.querySelectorAll('button');
+    (buttons[Math.min(focusedIndex, buttons.length - 1)] || document.querySelector('#wide-open-filters')).focus({ preventScroll: true });
+  }
 }

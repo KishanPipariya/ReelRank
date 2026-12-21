@@ -1,6 +1,6 @@
 import { filmBatchSize } from './catalogue-pagination.js';
 import { updateWideRails } from './wide-rails.js';
-import { bestRelevanceFilmInChunks, filmYearFor, sortFilmsByRelevanceInChunks, sortFilmsInChunks } from './catalog.js';
+import { bestRelevanceFilmInChunks, filmYearFor, relevanceScore, sortFilmsByRelevanceInChunks, sortFilmsInChunks } from './catalog.js';
 import { languageNameFor, programmeHeadingFor, programmeNoteFor } from './catalogue-text.js';
 import { createDirectorFilmography } from './director-filmography.js';
 import { cardFor as createFilmCard, updateFilmCard } from './film-components.js';
@@ -11,7 +11,7 @@ import { sourceListLabel } from './source-list-label.js';
 // Renders the catalogue: matches, sort order, results, counts, and status messages.
 export function createCatalogueRenderer({
   elements, state, store, catalogueQuery, facetOptions, filterControls, mobileFilterDialog, backToFilters,
-  updateProgrammeShare, searchScope, fragments, getFilmViews, getFilmDetailUrl, openFilmDetails, restoreFilmFromUrl,
+  updateProgrammeShare, searchScope, fragments, getFilmViews, getFilmDetailUrl, openFilmDetails, restoreFilmFromUrl, selectionActions,
 }) {
   const {
     clearQueryButton, emptyResultActions, emptyClearQuery, emptyClearFilters, emptyEditGenres, selectionEnd,
@@ -211,6 +211,7 @@ export function createCatalogueRenderer({
       lastSearchPreview = { matching, query, film: searchPreviewFilm };
     }
     searchResultPreview.hidden = !searchPreviewFilm;
+    searchResultPreview.dataset.strongMatch = String(Boolean(searchPreviewFilm && relevanceScore(searchPreviewFilm, query) <= 1));
     if (searchPreviewFilm) {
       const title = [searchPreviewFilm.title, filmYearFor(searchPreviewFilm)].filter(Boolean).join(' · ');
       searchResultPreviewFilm.textContent = title;
@@ -231,7 +232,7 @@ export function createCatalogueRenderer({
     const rankedPosterView = !ledgerView && state.sort === 'rank';
     // The top-billed films count toward the visible limit, so the wall and the table show the same number of films.
     const highlighted = rankedPosterView && !query ? matching.slice(0, 3) : [];
-    updateWideRails({ state, query, matchingCount: matching.length, sources: store.availableSourceLists, hasActiveSelection, hasTopFilms: highlighted.length > 0, films: store.films });
+    updateWideRails({ state, query, matchingCount: matching.length, sources: store.availableSourceLists, hasActiveSelection, hasTopFilms: highlighted.length > 0, films: store.films, actions: selectionActions });
     const shown = matching.slice(0, state.visibleLimit);
     store.currentShownCount = shown.length;
     store.currentMatchCount = matching.length;
@@ -273,6 +274,16 @@ export function createCatalogueRenderer({
     emptyClearQuery.hidden = !query;
     emptyClearFilters.hidden = !canClearFilters;
     emptyEditGenres.hidden = matching.length !== 0 || state.genres.length === 0;
+    const watchSwitch = document.querySelector('#empty-watch-switch');
+    const alternateCount = state.filter === 'watched' ? selection.unwatchedCount
+      : state.filter === 'unwatched' ? selection.watchedCount : 0;
+    watchSwitch.hidden = matching.length !== 0 || !alternateCount;
+    if (!watchSwitch.hidden) {
+      const alternate = state.filter === 'watched' ? 'unwatched' : 'watched';
+      watchSwitch.dataset.filter = alternate;
+      watchSwitch.textContent = `Show ${alternateCount.toLocaleString('en-US')} ${alternate} ${alternateCount === 1 ? 'film' : 'films'}`;
+      emptyResultActions.hidden = false;
+    }
     selectionEnd.hidden = matching.length === 0 || shown.length < matching.length;
     selectionEnd.textContent = `End of this selection · ${matching.length} ${matching.length === 1 ? 'film' : 'films'}`;
     loadMoreButton.hidden = matching.length <= shown.length;
