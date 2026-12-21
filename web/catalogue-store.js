@@ -17,6 +17,7 @@ export function createCatalogueStore() {
     devFixtureRankedFilmCount: 0,
     // Facets
     availableSourceLists: [],
+    sourceListCounts: new Map(),
     // Latest render results
     currentMatchingFilms: [],
     currentHighestScore: 1,

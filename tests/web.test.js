@@ -13,12 +13,20 @@ import { runtimeLabelFor } from '../web/runtime-label.js';
 import { duplicateFilmographyLabels } from '../web/director-filmography.js';
 import { filmYearDetailsFor } from '../web/film-views.js';
 import { normalizePercentEncoding, sourceListLabelForUrl, sourceListLabelsForUrls } from '../web/source-list-label.js';
+import { sourceListsBySize } from '../web/source-lists.js';
 import { canonicalLanguageCode, languageLabel } from '../web/language-label.js';
 import { countLanguages } from '../web/facet-counts.js';
 import { createLocalPreferences, parsePresetImport } from '../web/local-preferences.js';
 import { catalogueCsv } from '../web/catalogue-download.js';
 import { editionFreshness, formatUpdatedAt } from '../web/edition-freshness.js';
 import { snapshotForDevMode, snapshotForDevModeInChunks } from '../web/dev-data.js';
+
+test('source lists use ascending catalogue size and alphabetical ties', () => {
+  const urls = ['z', 'b', 'a', 'unknown', 'large'];
+  const counts = new Map([['z', 1], ['b', 2], ['a', 2], ['large', 100]]);
+  assert.deepEqual(sourceListsBySize(urls, counts, (a, b) => a.localeCompare(b)), ['z', 'a', 'b', 'large', 'unknown']);
+  assert.deepEqual(urls, ['z', 'b', 'a', 'unknown', 'large']);
+});
 
 test('symbol-only searches match literal symbols and ignore emoji presentation selectors', () => {
   const fox = { title: '🦊 Fox ❤️', overview: 'A <restoration> with a different heart ❤.' };

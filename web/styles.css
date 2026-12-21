@@ -1160,6 +1160,7 @@ html[data-input-modality='keyboard'] a:active { transform: none; outline: 1px so
 .list-links li::before { color: var(--rust-ink); content: '[' counter(source-list, decimal-leading-zero) ']'; font-family: var(--mono); font-size: var(--type-caption); }
 .list-links li[hidden] { display: none; }
 .list-links a { min-width: 0; max-width: 100%; color: var(--muted); font-size: var(--type-caption); line-height: 1.5; text-decoration-color: var(--link-rule); overflow-wrap: anywhere; }
+.source-list-film-count { display: block; color: var(--muted); font-size: var(--type-caption); line-height: 1.4; }
 @media (hover: hover) and (pointer: fine) {
   .list-links a:hover { color: var(--forest); }
 }

@@ -172,6 +172,7 @@ export function createFacetOptions({
         sourceListCounts.set(url, (sourceListCounts.get(url) || 0) + 1);
       }
     }
+    store.sourceListCounts = sourceListCounts;
     const sourceListLabelByUrl = sourceListLabelsForUrls([...sourceListCounts.keys()]);
     sourceLabels.setLabels(sourceListLabelByUrl);
     store.availableSourceLists = [...sourceListCounts]

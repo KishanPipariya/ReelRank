@@ -55,3 +55,13 @@ export function prepareFilmsWithSourceLists(records, sourceLists) {
 export function filmSourceListUrls(film) {
   return film._sourceListUrls;
 }
+
+// Use full-catalogue counts. Put lists with unknown counts last.
+export function sourceListsBySize(urls, counts, compareLabels) {
+  return [...urls].sort((left, right) => {
+    const leftCount = counts.get(left) ?? Infinity;
+    const rightCount = counts.get(right) ?? Infinity;
+    return (leftCount < rightCount ? -1 : leftCount > rightCount ? 1 : 0)
+      || compareLabels(left, right);
+  });
+}

@@ -3,7 +3,7 @@ import { filmIdentifier } from './film-navigation.js';
 import { canonicalLanguageCode } from './language-label.js';
 import { runtimeLabelFor } from './runtime-label.js';
 import { languageNameFor } from './catalogue-text.js';
-import { filmSourceListUrls } from './source-lists.js';
+import { filmSourceListUrls, sourceListsBySize } from './source-lists.js';
 
 export function makeLink(label, href, className = '') {
   const link = document.createElement('a');
@@ -251,9 +251,18 @@ export function createFilmFragments({
     heading.textContent = `${sourceListUrls.length.toLocaleString('en-US')} linked source ${sourceListUrls.length === 1 ? 'list' : 'lists'}`;
     const list = document.createElement('ol');
     list.className = 'list-links film-note-list-links';
-    const entries = sourceListUrls.map((url) => {
+    const entries = sourceListsBySize(sourceListUrls, store.sourceListCounts, sourceLabels.compareSourceListUrls).map((url) => {
       const item = document.createElement('li');
-      item.append(makeLink(sourceLabels.listLabel(url), url));
+      const content = document.createElement('div');
+      content.append(makeLink(sourceLabels.listLabel(url), url));
+      const count = store.sourceListCounts.get(url);
+      if (count !== undefined) {
+        const label = document.createElement('small');
+        label.className = 'source-list-film-count';
+        label.textContent = `${count.toLocaleString('en-US')} ${count === 1 ? 'film' : 'films'} in catalogue`;
+        content.append(label);
+      }
+      item.append(content);
       return item;
     });
     list.append(...entries.slice(0, visibleCount));
