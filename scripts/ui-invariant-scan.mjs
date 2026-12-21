@@ -231,9 +231,34 @@ async function inspectComposedLayout({ page, width }) {
   }), { separate: true, labelFits: true });
 }
 
+async function inspectSearchControlPlacement({ page, width }) {
+  if (width !== 1440) return;
+  for (const viewportWidth of [701, 768, 920, 921, 1024, 1100, 1101, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width: viewportWidth, height: 900 });
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await settled(page);
+    const positions = () => page.evaluate(() => {
+      const parent = document.querySelector('.collection-tools').getBoundingClientRect();
+      return ['.search-box', '.filter-tabs', '.catalog-filters', '.catalogue-tools-disclosure'].map((selector) => {
+        const box = document.querySelector(selector).getBoundingClientRect();
+        return [Math.round(box.left - parent.left), Math.round(box.top - parent.top), Math.round(box.width)];
+      });
+    });
+    const before = await positions();
+    await page.locator('#search-input').fill('Arrival');
+    await page.locator('#search-result-preview:not([hidden])').waitFor();
+    const after = await positions();
+    // The preview may add a row below the main controls.
+    assert.deepEqual(after.slice(0, 2), before.slice(0, 2), `Search controls moved at ${viewportWidth}px`);
+    const rows = await page.locator('.filter-button').evaluateAll((buttons) => buttons.map((button) => Math.round(button.getBoundingClientRect().top)));
+    assert.equal(new Set(rows).size, 1, `Watch filters wrapped at ${viewportWidth}px`);
+    if (viewportWidth >= 1101) assert.deepEqual(after, before);
+  }
+}
+
 const checks = new Map([
   [1, inspectRankingTitles], [2, inspectViewRoundTrip], [3, inspectHistoryAlias],
-  [4, inspectAsyncDisclosure], [5, inspectOutputScope], [6, inspectComposedLayout],
+  [4, inspectAsyncDisclosure], [5, inspectOutputScope], [6, inspectComposedLayout], [7, inspectSearchControlPlacement],
 ]);
 
 async function checkFixtureInvariants(browser) {

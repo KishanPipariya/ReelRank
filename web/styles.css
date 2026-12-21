@@ -2216,3 +2216,15 @@ html[dir='rtl'] .ledger-director-cell .director-filter { unicode-bidi: isolate; 
   color: var(--muted-copy);
 }
 .unavailable-film p { margin: 0 0 var(--space-3); }
+
+/* Keep the search and watch controls in place when the match preview appears. */
+@media (min-width: 701px) {
+  .collection-tools > .search-box { grid-column: 1 / span 2; grid-row: 1; }
+  .collection-tools > .filter-tabs { grid-column: 3 / span 2; grid-row: 1; }
+}
+@media (min-width: 1101px) {
+  .collection-tools > .search-box { grid-column: 1; }
+  .collection-tools > .filter-tabs { grid-column: 2; }
+  .collection-tools > .catalog-filters { grid-column: 3; grid-row: 1; }
+  .collection-tools > .catalogue-tools-disclosure { grid-column: 4; grid-row: 1; }
+}
