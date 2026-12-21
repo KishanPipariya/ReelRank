@@ -109,8 +109,24 @@ async function checkMobilePolish(page, width) {
     `${width}px: Browse films targets catalogue search`,
   );
 
-  assert.equal(await page.locator('#top-billed-grid').count(), 0, `${width}px: only rank 1 is featured, and ranks 2 and 3 sit in the poster wall`);
-  assert.equal(await page.locator('#top-billed .featured-film').count(), 1, `${width}px: the featured film is rank 1`);
+  assert.equal(await page.locator('#top-billed .featured-film').count(), 1);
+  assert.equal(await page.locator('#top-billed-grid .film-card').count(), 2);
+  const grid = page.locator('#top-billed-grid');
+  const rail = await grid.evaluate((element) => ({
+    overflowX: getComputedStyle(element).overflowX,
+    scrollSnapType: getComputedStyle(element).scrollSnapType,
+    touchAction: getComputedStyle(element).touchAction,
+    scrollWidth: element.scrollWidth,
+    clientWidth: element.clientWidth,
+  }));
+  if (width <= 430) {
+    assert.equal(rail.overflowX, 'auto', `${width}px: top-billed cards scroll horizontally`);
+    assert.match(rail.scrollSnapType, /x\s+mandatory/, `${width}px: top-billed cards snap into place`);
+    assert.equal(rail.touchAction, 'auto', `${width}px: browser keeps native touch scrolling`);
+    assert.ok(rail.scrollWidth > rail.clientWidth, `${width}px: next card peeks into the rail`);
+  } else {
+    assert.notEqual(rail.overflowX, 'auto', `${width}px: wider layouts keep the grid`);
+  }
 
   const filterTrigger = page.locator('#catalog-filters > summary');
   const filterDialog = page.locator('#catalog-filter-dialog');

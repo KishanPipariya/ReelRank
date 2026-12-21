@@ -488,6 +488,15 @@ def create_snapshot(
         "_full_ranking": results,
         "_watched": watched,
     }
+    if not include_all_metadata:
+        # Reuse cached backdrops for the full index without requesting more TMDB records.
+        index_films = list(films)
+        for result in results[len(films):]:
+            cached = tmdb_cache.get(_tmdb_metadata_key(result.movie)) or {}
+            backdrop = cached.get("backdrop_url")
+            if isinstance(backdrop, str) and backdrop:
+                index_films.append({"letterboxd_url": result.movie.uri, "backdrop_url": backdrop})
+        snapshot["_catalogue_index_films"] = index_films
     return validate_snapshot(snapshot)
 
 
@@ -625,6 +634,7 @@ def _catalogue_index_assets(snapshot: dict, output: Path) -> tuple[str, bytes, d
             "letterboxd_title": result.movie.title,
             "letterboxd_year": result.movie.year,
             "poster_url": metadata.get("poster_url") or result.movie.poster_url,
+            "backdrop_url": metadata.get("backdrop_url", ""),
             "tmdb_id": tmdb_id,
             "tmdb_url": metadata.get("tmdb_url", ""),
             "tmdb_rating": metadata.get("tmdb_rating"),
@@ -644,7 +654,7 @@ def _catalogue_index_assets(snapshot: dict, output: Path) -> tuple[str, bytes, d
         string_limits = {
             "title": 1024, "original_title": 1024, "letterboxd_title": 1024,
             "year": 64, "letterboxd_year": 64, "original_language": 64,
-            "poster_url": 2048, "tmdb_url": 2048, "metadata_fetched_at": 128,
+            "poster_url": 2048, "backdrop_url": 2048, "tmdb_url": 2048, "metadata_fetched_at": 128,
         }
         for field, maximum in string_limits.items():
             value = row[field]
@@ -715,6 +725,7 @@ def _catalogue_index_assets(snapshot: dict, output: Path) -> tuple[str, bytes, d
             row["list_ids"],
             detail_shard_id,
             row["has_poster_gallery"],
+            string_id(row["backdrop_url"], "backdrop_url"),
         ])
 
     index = {

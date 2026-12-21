@@ -20,7 +20,7 @@
         ]
       }
     },
-    "films": { "type": "array", "maxItems": 100000, "items": { "type": "array", "minItems": 23, "maxItems": 23 } }
+    "films": { "type": "array", "maxItems": 100000, "items": { "type": "array", "minItems": 23, "maxItems": 24 } }
   },
   "additionalProperties": false
 }

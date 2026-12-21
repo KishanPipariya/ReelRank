@@ -1,3 +1,4 @@
+import { initialFilmLimit } from './catalogue-pagination.js';
 import { canonicalLanguageCode } from './language-label.js';
 import { canonicalSourceLists } from './source-lists.js';
 
@@ -6,7 +7,7 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
   const { searchInput } = elements;
 
   function commitCatalogueChange() {
-    state.visibleLimit = 40;
+    state.visibleLimit = initialFilmLimit;
     syncControls();
     catalogueHistory.updateUrlState();
     render();
@@ -104,7 +105,7 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
     catalogueHistory.beginSearchEdit();
     searchInput.value = '';
     if (state.sort === 'relevance') state.sort = 'rank';
-    state.visibleLimit = 40;
+    state.visibleLimit = initialFilmLimit;
     catalogueHistory.commitSearchEdit();
     render();
     searchInput.focus();

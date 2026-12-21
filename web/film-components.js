@@ -180,6 +180,20 @@ export function cardFor(film, index, dependencies) {
 
   const info = document.createElement('div');
   info.className = 'film-info';
+  const backdropUrl = safeUrl(film.backdrop_url, ['image.tmdb.org']);
+  if (backdropUrl) {
+    const backdrop = document.createElement('img');
+    backdrop.className = 'film-info-backdrop';
+    backdrop.alt = '';
+    backdrop.setAttribute('aria-hidden', 'true');
+    backdrop.loading = 'lazy';
+    backdrop.decoding = 'async';
+    backdrop.referrerPolicy = 'no-referrer';
+    backdrop.addEventListener('load', () => info.classList.add('has-backdrop'), { once: true });
+    backdrop.addEventListener('error', () => backdrop.remove(), { once: true });
+    backdrop.src = backdropUrl;
+    info.append(backdrop);
+  }
   const titleRow = document.createElement('h3');
   titleRow.className = 'film-title-row';
   if (filmUrl) {

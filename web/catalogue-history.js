@@ -1,3 +1,4 @@
+import { initialFilmLimit } from './catalogue-pagination.js';
 import { entryMetadata, filmDetailUrl } from './film-navigation.js';
 import { canonicalSourceLists } from './source-lists.js';
 import { parseUrlState, urlForState } from './url-state.js';
@@ -60,7 +61,7 @@ export function createCatalogueHistory({ elements, state, getFilmNavigation, upd
     searchInput.value = state.query;
     state.sourceLists = canonicalSourceLists(state.sourceLists);
     const entry = window.history.state?.reelrank;
-    state.visibleLimit = Number.isSafeInteger(entry?.visibleLimit) ? Math.max(40, entry.visibleLimit) : 40;
+    state.visibleLimit = Number.isSafeInteger(entry?.visibleLimit) ? Math.max(initialFilmLimit, entry.visibleLimit) : initialFilmLimit;
     syncControls();
     const rendered = render();
     if (Number.isFinite(entry?.scrollY)) requestAnimationFrame(() => window.scrollTo({ top: entry.scrollY, behavior: 'instant' }));

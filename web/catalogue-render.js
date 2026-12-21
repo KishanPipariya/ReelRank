@@ -1,3 +1,4 @@
+import { filmBatchSize } from './catalogue-pagination.js';
 import { bestRelevanceFilmInChunks, filmYearFor, sortFilmsByRelevanceInChunks, sortFilmsInChunks } from './catalog.js';
 import { languageNameFor, programmeHeadingFor, programmeNoteFor } from './catalogue-text.js';
 import { createDirectorFilmography } from './director-filmography.js';
@@ -13,7 +14,7 @@ export function createCatalogueRenderer({
 }) {
   const {
     clearQueryButton, emptyResultActions, emptyClearQuery, emptyClearFilters, emptyEditGenres, selectionEnd,
-    grid, filmLedgerView, filmLedgerRows, topBilled, topBilledFeature, statusMessage,
+    grid, filmLedgerView, filmLedgerRows, topBilled, topBilledFeature, topBilledGrid, statusMessage,
     statusMessageCopy, programmeNote, programmeNoteCopy, searchInput, searchResultPreview,
     searchResultPreviewFilm, searchResultPreviewCount, loadMoreButton, sortSelect, catalogFilters,
     catalogFilterDialog, matchingFilmsCount, topBilledEyebrow, topBilledTitle, clearSearchStateButton
@@ -113,6 +114,7 @@ export function createCatalogueRenderer({
     } else {
       if (state.sort === 'rank') {
         topBilledFeature.replaceChildren(...(highlighted.length ? [getFilmViews().featuredFilmFor(highlighted[0])] : []));
+        topBilledGrid.replaceChildren(...highlighted.slice(1).map((film, index) => cardFor(film, index)));
       }
       grid.replaceChildren(...posterGridItemsFor(shown.slice(highlighted.length)));
     }
@@ -226,8 +228,8 @@ export function createCatalogueRenderer({
     store.currentHighestScore = selection.highestScore;
     const ledgerView = state.view === 'ledger';
     const rankedPosterView = !ledgerView && state.sort === 'rank';
-    // The feature counts toward the visible limit, so the wall and the table show the same number of films.
-    const highlighted = rankedPosterView && !query ? matching.slice(0, 1) : [];
+    // The top-billed films count toward the visible limit, so the wall and the table show the same number of films.
+    const highlighted = rankedPosterView && !query ? matching.slice(0, 3) : [];
     const shown = matching.slice(0, state.visibleLimit);
     store.currentShownCount = shown.length;
     store.currentMatchCount = matching.length;
@@ -274,7 +276,7 @@ export function createCatalogueRenderer({
     loadMoreButton.hidden = matching.length <= shown.length;
     if (!loadMoreButton.hidden) {
       const remaining = matching.length - shown.length;
-      const nextBatch = Math.min(40, remaining);
+      const nextBatch = Math.min(filmBatchSize, remaining);
       loadMoreButton.textContent = `Show ${nextBatch} more ${nextBatch === 1 ? 'film' : 'films'} · ${new Intl.NumberFormat('en-US').format(remaining)} left`;
     }
     backToFilters.updateBackToFiltersVisibility();

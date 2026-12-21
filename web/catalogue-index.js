@@ -108,7 +108,7 @@ export function validateCatalogueIndex(index, snapshot) {
   const fieldMaxLengths = {
     title: 1024, original_title: 1024, letterboxd_title: 1024,
     year: 64, letterboxd_year: 64, original_language: 64,
-    poster_url: 2048, tmdb_url: 2048, metadata_fetched_at: 128,
+    poster_url: 2048, backdrop_url: 2048, tmdb_url: 2048, metadata_fetched_at: 128,
   };
   const stringAt = (id, field, position, maxLength = fieldMaxLengths[field] ?? Infinity) => {
     if (!Number.isSafeInteger(id) || id < 0 || id >= index.strings.length) {
@@ -125,7 +125,7 @@ export function validateCatalogueIndex(index, snapshot) {
   const decodedFilms = [];
   index.films.forEach((film, position) => {
     const rank = position + 1;
-    if (!Array.isArray(film) || film.length !== 23) throw new Error(`Catalogue index film ${rank} must have 23 fields`);
+    if (!Array.isArray(film) || ![23, 24].includes(film.length)) throw new Error(`Catalogue index film ${rank} must have 23 or 24 fields`);
     const canonicalUrl = canonicalLetterboxdFilmUrl(film[0]);
     if (!canonicalUrl || canonicalUrl !== film[0] || Array.from(film[0]).length > 2048) {
       throw new Error(`Catalogue index film ${position + 1} has an invalid Letterboxd URL`);
@@ -160,6 +160,7 @@ export function validateCatalogueIndex(index, snapshot) {
       letterboxd_title: stringAt(film[4], 'letterboxd_title', rank),
       letterboxd_year: stringAt(film[5], 'letterboxd_year', rank),
       poster_url: stringAt(film[6], 'poster_url', rank),
+      backdrop_url: film.length === 24 ? stringAt(film[23], 'backdrop_url', rank) : '',
       tmdb_id: film[7],
       tmdb_url: stringAt(film[8], 'tmdb_url', rank),
       tmdb_rating: film[9],
@@ -199,7 +200,7 @@ export function mergeCatalogueIndex(snapshot, index, { validated = false } = {})
       ...record,
       overview,
       detail_overview: overview,
-      ...(typeof bootstrap?.backdrop_url === 'string' ? { backdrop_url: bootstrap.backdrop_url } : {}),
+      backdrop_url: record.backdrop_url || (typeof bootstrap?.backdrop_url === 'string' ? bootstrap.backdrop_url : ''),
     };
   });
 }

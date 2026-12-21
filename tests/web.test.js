@@ -577,6 +577,15 @@ test('catalogue index merge keeps bootstrap synopsis for print and creates detai
   assert.equal(merged[1].detail_shard_url, '/data/film-details-042-012345abcdef.json');
 });
 
+test('catalogue index preserves backdrops for films outside the bootstrap snapshot', () => {
+  const { snapshot, index } = catalogueIndexFixture();
+  const backdrop = 'https://image.tmdb.org/t/p/w780/tail.jpg';
+  index.strings.push(backdrop);
+  index.films[1].push(index.strings.length - 1);
+  const merged = mergeCatalogueIndex(snapshot, validateCatalogueIndex(index, snapshot), { validated: true });
+  assert.equal(merged[1].backdrop_url, backdrop);
+});
+
 test('lazy film detail loader caches by content-addressed shard and checks username identity', async () => {
   const { snapshot, index } = catalogueIndexFixture();
   const decodedIndex = validateCatalogueIndex(index, snapshot);

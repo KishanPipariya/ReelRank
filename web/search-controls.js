@@ -1,3 +1,4 @@
+import { initialFilmLimit } from './catalogue-pagination.js';
 import { maxSearchLength, truncateSearch } from './url-state.js';
 
 // Shows how many films the search covers. Returns the update function.
@@ -61,7 +62,7 @@ export function bindSearchInput({ elements, state, catalogueHistory, render }) {
     if (!event.isComposing) enforceSearchLength();
     catalogueHistory.beginSearchEdit();
     if (!searchInput.value.trim() && state.sort === 'relevance') state.sort = 'rank';
-    state.visibleLimit = 40;
+    state.visibleLimit = initialFilmLimit;
     catalogueHistory.queueSearchUrlUpdate();
     window.clearTimeout(searchRenderTimer);
     searchRenderTimer = window.setTimeout(() => { void render(); }, 120);

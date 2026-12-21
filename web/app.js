@@ -1,3 +1,4 @@
+import { initialFilmLimit } from './catalogue-pagination.js';
 import { createBackToFilters } from './back-to-filters.js';
 import { createCatalogueActions } from './catalogue-actions.js';
 import { createCatalogueControls } from './catalogue-controls.js';
@@ -45,7 +46,7 @@ const urlHasState = ['q', 'filter', 'sort', 'genre', 'director', 'list', 'countr
 const state = {
   ...parseUrlState(window.location.search),
   ...(!urlHasState && ['posters', 'ledger'].includes(storedPreferences.view) ? { view: storedPreferences.view } : {}),
-  visibleLimit: 40,
+  visibleLimit: initialFilmLimit,
   searchEditing: false,
 };
 

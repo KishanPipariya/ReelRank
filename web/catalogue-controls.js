@@ -1,3 +1,4 @@
+import { initialFilmLimit, filmBatchSize } from './catalogue-pagination.js';
 // Binds the catalogue controls that change the view: watch filters, sorting, clear buttons, and more.
 export function createCatalogueControls({ elements, state, actions, catalogueHistory, facetOptions, render, getFilmNavigation }) {
   const {
@@ -55,7 +56,7 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
     sortSelect.addEventListener('change', () => {
       catalogueHistory.cancelPendingSearchUpdate();
       state.sort = sortSelect.value;
-      state.visibleLimit = 40;
+      state.visibleLimit = initialFilmLimit;
       catalogueHistory.updateUrlState();
       render();
     });
@@ -85,7 +86,7 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
     loadMoreButton.addEventListener('click', async (event) => {
       const keyboardActivation = event.detail === 0;
       const loadMoreHadFocus = document.activeElement === loadMoreButton;
-      state.visibleLimit += 40;
+      state.visibleLimit += filmBatchSize;
       getFilmNavigation().rememberPosition();
       const firstNewFilmTarget = await render({ appendResults: true });
       const focusWasNotMoved = document.activeElement === loadMoreButton || document.activeElement === document.body;
