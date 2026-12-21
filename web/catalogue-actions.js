@@ -7,9 +7,13 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
   const { searchInput } = elements;
 
   function commitCatalogueChange({ resetVisible = true } = {}) {
-    if (resetVisible) state.visibleLimit = initialFilmLimit;
+    const previousPosition = { visibleLimit: state.visibleLimit, resultWindowStart: state.resultWindowStart };
+    if (resetVisible) {
+      state.visibleLimit = initialFilmLimit;
+      state.resultWindowStart = 0;
+    }
     syncControls();
-    catalogueHistory.updateUrlState();
+    catalogueHistory.updateUrlState({ previousPosition });
     render();
   }
 
@@ -113,6 +117,7 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
     searchInput.value = '';
     if (state.sort === 'relevance') state.sort = 'rank';
     state.visibleLimit = initialFilmLimit;
+    state.resultWindowStart = 0;
     catalogueHistory.commitSearchEdit();
     render();
     if (focus) searchInput.focus();

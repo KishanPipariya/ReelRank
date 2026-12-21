@@ -1274,12 +1274,19 @@ function ledgerRowFor(film) {
   filmLayout.className = 'ledger-film-layout';
   const posterUrl = safeUrl(film.poster_url, ['image.tmdb.org', 'ltrbxd.com', 'letterboxd.com']);
   const filmUrl = safeUrl(film.letterboxd_url, ['letterboxd.com']);
+  const detailTrigger = filmDetailButtonFor(film);
   if (posterUrl) {
     const poster = document.createElement('a');
-    poster.href = filmDetailButtonFor(film).href;
+    poster.href = detailTrigger.href;
     poster.className = 'ledger-poster';
-    poster.setAttribute('aria-label', `Read details for ${[film.title, filmYearFor(film)].filter(Boolean).join(', ')}`);
-    poster.addEventListener('click', (event) => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); filmDetailButtonFor(film).click(); });
+    poster.tabIndex = -1;
+    poster.setAttribute('aria-hidden', 'true');
+    poster.addEventListener('click', (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      detailTrigger.focus({ preventScroll: true });
+      detailTrigger.click();
+    });
     const image = document.createElement('img');
     image.src = posterUrl;
     responsivePosterAttrs(image, posterUrl, '34px');
@@ -1324,7 +1331,7 @@ function ledgerRowFor(film) {
   watchStatus.textContent = film.watched ? 'Watched' : 'Unwatched';
   title.append(watchStatus);
   titleBlock.append(title);
-  titleBlock.append(filmDetailButtonFor(film));
+  titleBlock.append(detailTrigger);
   filmLayout.append(titleBlock);
   filmCell.append(filmLayout);
 

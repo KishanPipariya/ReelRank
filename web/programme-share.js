@@ -51,7 +51,8 @@ export function programmeShare(href, state, query, sourceLists = [], publicSiteU
       if (['http:', 'https:'].includes(configured.protocol) && !configured.username && !configured.password) base = configured;
     } catch { /* Invalid optional config safely falls back to this page's address. */ }
   }
-  const path = base.pathname.endsWith('/') ? base.pathname : `${base.pathname}/`;
+  const path = base.pathname.endsWith('/') || /\/[^/]+\.html?$/i.test(base.pathname)
+    ? base.pathname : `${base.pathname}/`;
   const clean = new URL(path, base.origin);
   if (current.searchParams.get('demo') === '1') clean.searchParams.set('demo', '1');
   const sharedUrl = urlForState(clean.href, state, query);

@@ -151,9 +151,9 @@ export function filmDetailUrl(href, film) {
   return fitStateUrlBudget(url, { preserve: ['film'] });
 }
 
-export function entryMetadata(historyState, visibleLimit, scrollY) {
+export function entryMetadata(historyState, visibleLimit, scrollY, resultWindowStart = 0) {
   const previous = historyState && typeof historyState === 'object' ? historyState : {};
-  return { ...previous, reelrank: { ...(previous.reelrank || {}), visibleLimit, scrollY } };
+  return { ...previous, reelrank: { ...(previous.reelrank || {}), visibleLimit, scrollY, resultWindowStart } };
 }
 
 export function createFilmNavigation({ browserWindow, getState, getFilms, getDialog, openDetails, dismissPosterViewer, restoreCatalogue, findTrigger, collectionTitle, revealFilm }) {
@@ -175,14 +175,13 @@ export function createFilmNavigation({ browserWindow, getState, getFilms, getDia
     getDialog().close();
   }
 
-  function rememberPosition() {
-    const state = getState();
-    const priorLimit = browserWindow.history.state?.reelrank?.visibleLimit;
-    const visibleLimit = Number.isSafeInteger(priorLimit) ? Math.max(state.visibleLimit, priorLimit) : state.visibleLimit;
-    browserWindow.history.replaceState(entryMetadata(browserWindow.history.state, visibleLimit, browserWindow.scrollY), '', browserWindow.location.href);
+  function rememberPosition(position = getState()) {
+    browserWindow.history.replaceState(entryMetadata(browserWindow.history.state, position.visibleLimit, browserWindow.scrollY, position.resultWindowStart), '', browserWindow.location.href);
   }
 
   function openFromUi(film, options = {}) {
+    const notice = browserWindow.document.querySelector('#unavailable-film');
+    if (notice) notice.hidden = true;
     const focused = browserWindow.document.activeElement;
     clickedTrigger = focused === browserWindow.document.body ? null : focused;
     triggerFilm = film;
@@ -190,8 +189,8 @@ export function createFilmNavigation({ browserWindow, getState, getFilms, getDia
     const url = filmDetailUrl(browserWindow.location.href, film);
     activeFilm = url.searchParams.get('film');
     const state = getState();
-    browserWindow.history.replaceState(entryMetadata(browserWindow.history.state, state.visibleLimit, browserWindow.scrollY), '', browserWindow.location.href);
-    const metadata = entryMetadata(browserWindow.history.state, state.visibleLimit, browserWindow.scrollY);
+    browserWindow.history.replaceState(entryMetadata(browserWindow.history.state, state.visibleLimit, browserWindow.scrollY, state.resultWindowStart), '', browserWindow.location.href);
+    const metadata = entryMetadata(browserWindow.history.state, state.visibleLimit, browserWindow.scrollY, state.resultWindowStart);
     metadata.reelrank.filmDialog = true;
     metadata.reelrank.filmOpener = { key: activeFilm, kind: triggerKind };
     browserWindow.history.pushState(metadata, '', url);
@@ -200,6 +199,8 @@ export function createFilmNavigation({ browserWindow, getState, getFilms, getDia
 
   function restoreFromUrl() {
     const key = new URLSearchParams(browserWindow.location.search).get('film');
+    const unavailable = browserWindow.document.querySelector('#unavailable-film');
+    if (unavailable) unavailable.hidden = true;
     if (!key) {
       activeFilm = null;
       const dialog = getDialog();
@@ -212,6 +213,19 @@ export function createFilmNavigation({ browserWindow, getState, getFilms, getDia
     }
     const film = findFilmByIdentifier(getFilms(), key);
     const dialog = getDialog();
+    if (!film) {
+      activeFilm = null;
+      if (dialog.open) {
+        dismissPosterViewer();
+        historyCloseCount += 1;
+        dialog.close();
+      }
+      if (unavailable) {
+        unavailable.hidden = false;
+        unavailable.querySelector('p').textContent = 'This film link is not available in the loaded catalogue. If the catalogue is still loading, try again when it finishes.';
+      }
+      return;
+    }
     if (film && (activeFilm !== key || !dialog.open)) {
       dismissPosterViewer();
       activeFilm = key;
@@ -225,6 +239,15 @@ export function createFilmNavigation({ browserWindow, getState, getFilms, getDia
       }
       openDetails(film);
     }
+  }
+
+  function clearUnavailableFilm() {
+    const url = new URL(browserWindow.location.href);
+    url.searchParams.delete('film');
+    browserWindow.history.replaceState(browserWindow.history.state, '', url);
+    const notice = browserWindow.document.querySelector('#unavailable-film');
+    if (notice) notice.hidden = true;
+    collectionTitle().focus();
   }
 
   function handleDialogClose() {
@@ -279,5 +302,5 @@ export function createFilmNavigation({ browserWindow, getState, getFilms, getDia
     scrollTimer = browserWindow.setTimeout(rememberPosition, 120);
   }, { passive: true });
 
-  return { openFromUi, restoreFromUrl, handleDialogClose, handlePopState, updateFilmUrl, rememberPosition, showInCatalogue };
+  return { openFromUi, restoreFromUrl, clearUnavailableFilm, handleDialogClose, handlePopState, updateFilmUrl, rememberPosition, showInCatalogue };
 }

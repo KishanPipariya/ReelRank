@@ -213,7 +213,7 @@ async function checkCatalogInteractions(page) {
   await page.locator('#runtime-options [data-runtime="under-90"]').click();
   check(new URL(page.url()).searchParams.get('runtime') === 'under-90', 'Runtime selection is reflected in the URL.');
   check(await page.locator('#matching-films-count').textContent() === 'Showing 1 of 1 film', 'Under-90-minute selection returns the matching film.');
-  check(await page.locator('#active-genre-filters').getByRole('button', { name: 'Remove runtime filter: Under 90 min' }).count() === 1, 'Runtime selection has a named removable filter chip.');
+  check(await page.locator('#active-genre-filters').getByRole('button', { name: 'Under 90 min. Remove filter' }).count() === 1, 'Runtime selection has a named removable filter chip.');
   await page.locator('#runtime-options [data-runtime="90-120"]').click();
   check(await page.locator('#matching-films-count').textContent() === 'Showing 3 of 3 films', '90–120-minute selection respects inclusive boundaries.');
   await page.locator('#runtime-options [data-runtime=""]').click();
@@ -608,7 +608,7 @@ async function checkKeyboardAndReflow() {
     const firstGenre = await page.evaluate(() => document.activeElement.value);
     await page.keyboard.press('Space');
     await page.waitForFunction((genre) => document.querySelector('#results-announcement').textContent.includes(genre), firstGenre);
-    check(await page.locator('#active-genre-filters').getByRole('button', { name: `Remove ${firstGenre} genre filter` }).count() === 1, 'Selected genre is exposed as a removable, named filter.');
+    check(await page.locator('#active-genre-filters').getByRole('button', { name: `${firstGenre}. Remove filter` }).count() === 1, 'Selected genre is exposed as a removable, named filter.');
     await page.keyboard.press('Escape');
     check(!(await page.locator('#genre-filter').evaluate((element) => element.open)), 'Escape closes the genre disclosure.');
     check(await page.evaluate(() => document.activeElement.matches('#genre-filter > summary')), 'Closing the genre disclosure restores focus to its trigger.');

@@ -54,6 +54,7 @@ const state = {
   ...parseUrlState(window.location.search),
   ...(!urlHasState && ['posters', 'ledger'].includes(storedPreferences.view) ? { view: storedPreferences.view } : {}),
   visibleLimit: initialFilmLimit,
+  resultWindowStart: 0,
   searchEditing: false,
 };
 
@@ -67,6 +68,8 @@ function getFilmNavigation() {
 }
 function syncControls() {
   filterControls.syncControls();
+  facetOptions.updateCountryIndexVisibility();
+  facetOptions.updateLanguageIndexVisibility();
   facetOptions.updateGenreOptionVisibility();
   facetOptions.updateSourceListOptionVisibility();
 }
@@ -171,8 +174,9 @@ const filmDetail = createFilmDetail({
   revealFilm: async (film) => {
     const index = store.currentMatchingFilms.indexOf(film);
     if (index < 0) return false;
-    if (index >= state.visibleLimit) {
-      state.visibleLimit = index + 1;
+    if (index < state.resultWindowStart || index >= state.resultWindowStart + state.visibleLimit) {
+      state.resultWindowStart = Math.floor(index / initialFilmLimit) * initialFilmLimit;
+      state.visibleLimit = initialFilmLimit;
       await render();
     }
     return true;

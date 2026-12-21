@@ -83,7 +83,7 @@ export function createFacetOptions({
     countryIndexOptions.querySelectorAll('[data-country]').forEach((button, index) => {
       const inQuickPicks = index < facetQuickPickLimit;
       const matchesSearch = button.dataset.country.toLocaleLowerCase().includes(query);
-      button.hidden = (!expanded && !inQuickPicks) || !matchesSearch;
+      button.hidden = button.dataset.country !== state.country && ((!expanded && !inQuickPicks) || !matchesSearch);
       if (!button.hidden) visibleCount += 1;
     });
     countryIndexEmpty.hidden = !expanded || visibleCount > 0;
@@ -124,7 +124,7 @@ export function createFacetOptions({
     languageIndexOptions.querySelectorAll('[data-language]').forEach((button, index) => {
       const inQuickPicks = index < facetQuickPickLimit;
       const matchesSearch = button.dataset.languageLabel.includes(query);
-      button.hidden = (!expanded && !inQuickPicks) || !matchesSearch;
+      button.hidden = button.dataset.language !== state.language && ((!expanded && !inQuickPicks) || !matchesSearch);
       if (!button.hidden) visibleCount += 1;
     });
     languageIndexEmpty.hidden = !expanded || visibleCount > 0;
@@ -256,8 +256,7 @@ export function createFacetOptions({
     setDecadeIndexExpanded(Boolean(state.decade && !leadingDecades.includes(state.decade)));
     runtimeFilter.hidden = !store.films.some((film) => Number.isInteger(film.runtime_minutes) && film.runtime_minutes > 0);
     runtimeFilter.closest('.runtime-filter-group').hidden = runtimeFilter.hidden;
-    const selectedCountryIndex = countryAtlas.findIndex(([country]) => country === state.country);
-    setCountryIndexExpanded(selectedCountryIndex >= facetQuickPickLimit);
+    setCountryIndexExpanded(countryIndexOptions.classList.contains('is-expanded'));
     updateUrlState({ replace: true });
   }
 
@@ -290,6 +289,8 @@ export function createFacetOptions({
   }
 
   function sortGenreOptionsByCurrentCount() {
+    // Keep the focused option attached while a pending count update completes.
+    if (genreOptions.contains(document.activeElement)) return;
     const options = [...genreOptions.querySelectorAll('.genre-option')];
     const catalogueRank = (option) => Number(option.dataset.catalogueRank) || 0;
     const count = (option) => Number(option.dataset.currentGenreCount) || 0;
@@ -307,7 +308,7 @@ export function createFacetOptions({
     const options = [...sourceListOptions.querySelectorAll('.genre-option')];
     const expanded = sourceListOptionsToggle.getAttribute('aria-expanded') === 'true';
     options.forEach((option, index) => {
-      const matches = option.querySelector('span').textContent.toLocaleLowerCase().includes(query);
+      const matches = [option.querySelector('span').textContent, option.dataset.sourceList].some((value) => value.toLocaleLowerCase().includes(query));
       const selected = state.sourceLists.includes(option.dataset.sourceList);
       option.hidden = !matches || (!query && !expanded && index >= facetQuickPickLimit && !selected);
       if (matches) visibleCount += 1;
@@ -348,9 +349,7 @@ export function createFacetOptions({
       return button;
     }));
     updateLanguageOptionCounts(contextCounts);
-    const selectedIndex = atlas.findIndex((language) => language.code === state.language);
-    const wasExpanded = languageIndexOptions.classList.contains('is-expanded');
-    setLanguageIndexExpanded(selectedIndex >= facetQuickPickLimit || wasExpanded);
+    setLanguageIndexExpanded(languageIndexOptions.classList.contains('is-expanded'));
     if (focusReplacement && !focusReplacement.hidden) focusReplacement.focus({ preventScroll: true });
     else if (focusedCode !== undefined) languageIndex.closest('details')?.querySelector('summary')?.focus({ preventScroll: true });
   }
@@ -385,6 +384,8 @@ export function createFacetOptions({
     updateLanguageOptionCounts,
     setCountryIndexExpanded,
     setLanguageIndexExpanded,
+    updateCountryIndexVisibility,
+    updateLanguageIndexVisibility,
     setDecadeIndexExpanded,
     buildGenreFilter,
     updateGenreOptionVisibility,

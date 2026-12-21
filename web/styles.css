@@ -2208,3 +2208,11 @@ html[dir='rtl'] .ledger-director-cell .director-filter { unicode-bidi: isolate; 
 .source-list-match-label { display: grid; gap: var(--space-1); }
 .source-list-match-label select { min-height: 44px; }
 .film-detail-share > label { display: grid; gap: var(--space-1); margin-block: var(--space-2); }
+
+.unavailable-film {
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--line);
+  color: var(--muted-copy);
+}
+.unavailable-film p { margin: 0 0 var(--space-3); }

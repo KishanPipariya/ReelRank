@@ -9,7 +9,7 @@ export function createCatalogueHistory({ elements, state, getFilmNavigation, upd
   let searchUrlTimer;
   let searchEntry;
 
-  function updateUrlState({ replace = false } = {}) {
+  function updateUrlState({ replace = false, previousPosition } = {}) {
     const query = searchInput.value.trim();
     state.query = query;
     const url = urlForState(window.location.href, {
@@ -26,9 +26,9 @@ export function createCatalogueHistory({ elements, state, getFilmNavigation, upd
     updateSearchScopeCount(Number(searchInput.dataset.searchScopeCount) || 0);
     if (url.href === window.location.href) return;
     const method = replace ? 'replaceState' : 'pushState';
-    if (method === 'pushState') getFilmNavigation()?.rememberPosition();
+    if (method === 'pushState') getFilmNavigation()?.rememberPosition(previousPosition);
     const prior = window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
-    window.history[method]({ ...prior, reelrank: { ...(prior.reelrank || {}), visibleLimit: state.visibleLimit, scrollY: window.scrollY } }, '', url);
+    window.history[method]({ ...prior, reelrank: { ...(prior.reelrank || {}), visibleLimit: state.visibleLimit, resultWindowStart: state.resultWindowStart, scrollY: window.scrollY } }, '', url);
   }
 
   function currentFilmDetailUrl(film) {
@@ -47,7 +47,7 @@ export function createCatalogueHistory({ elements, state, getFilmNavigation, upd
       url: window.location.href,
       query: new URL(window.location.href).searchParams.get('q') || '',
       sort: state.sort,
-      metadata: entryMetadata(window.history.state, state.visibleLimit, window.scrollY),
+      metadata: entryMetadata(window.history.state, state.visibleLimit, window.scrollY, state.resultWindowStart),
     };
   }
 
@@ -76,6 +76,7 @@ export function createCatalogueHistory({ elements, state, getFilmNavigation, upd
     state.sourceLists = canonicalSourceLists(state.sourceLists);
     const entry = window.history.state?.reelrank;
     state.visibleLimit = Number.isSafeInteger(entry?.visibleLimit) ? Math.max(initialFilmLimit, entry.visibleLimit) : initialFilmLimit;
+    state.resultWindowStart = Number.isSafeInteger(entry?.resultWindowStart) && entry.resultWindowStart >= 0 ? entry.resultWindowStart : 0;
     syncControls();
     const rendered = render();
     if (Number.isFinite(entry?.scrollY)) requestAnimationFrame(() => window.scrollTo({ top: entry.scrollY, behavior: 'instant' }));

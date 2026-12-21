@@ -55,8 +55,11 @@ export function createMobileFilterDialog({ elements, state, lockModalScroll, unl
       if (catalogFilters.open) {
         const wasDialogOpen = catalogFilterDialog.open;
         openMobileFilterDialog();
-        if (focused && !wasDialogOpen) focused.focus({ preventScroll: true });
-        if (!wasDialogOpen) void render({ sortGenresOnOpen: true });
+        if (focused && !wasDialogOpen) {
+          focused.focus({ preventScroll: true });
+          focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+        if (!wasDialogOpen) void render();
       }
       return;
     }
@@ -67,7 +70,10 @@ export function createMobileFilterDialog({ elements, state, lockModalScroll, unl
       unlockModalScroll(catalogFilterDialog);
     }
     if (catalogFiltersPanel.parentElement !== catalogFilters) catalogFilters.insertBefore(catalogFiltersPanel, catalogFilterDialog);
-    if (wasOpen) (focused || catalogFiltersTrigger).focus({ preventScroll: true });
+    if (wasOpen) {
+      (focused || catalogFiltersTrigger).focus({ preventScroll: true });
+      if (focused) focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
 
   function bind() {

@@ -28,8 +28,8 @@ export function bindKeyboardShortcuts({ elements, state, actions, catalogueHisto
         searchInput.blur();
         return;
       }
+      event.preventDefault();
       actions.clearQuery();
-      searchInput.blur();
       return;
     }
     if (event.key === 'Escape' && focusedOpenDisclosure
@@ -51,7 +51,9 @@ export function bindKeyboardShortcuts({ elements, state, actions, catalogueHisto
       catalogFiltersTrigger.focus();
       return;
     }
-    if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+    if (event.key === '/' && !event.defaultPrevented && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
+      && !catalogFilterDialog.open
+      && !document.activeElement.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) {
       event.preventDefault();
       searchInput.focus();
     }

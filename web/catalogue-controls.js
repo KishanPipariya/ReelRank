@@ -68,9 +68,11 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
     });
     sortSelect.addEventListener('change', () => {
       catalogueHistory.cancelPendingSearchUpdate();
+      const previousPosition = { visibleLimit: state.visibleLimit, resultWindowStart: state.resultWindowStart };
       state.sort = sortSelect.value;
       state.visibleLimit = initialFilmLimit;
-      catalogueHistory.updateUrlState();
+      state.resultWindowStart = 0;
+      catalogueHistory.updateUrlState({ previousPosition });
       render();
     });
     clearSearchStateButton.addEventListener('click', () => resetCatalogView({ clearQueryText: true }));
@@ -95,6 +97,15 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
     runtimeOptions.addEventListener('click', (event) => {
       const button = event.target.closest('[data-runtime]');
       if (button) actions.setRuntime(button.dataset.runtime);
+    });
+    document.querySelector('#return-first-results').addEventListener('click', async () => {
+      state.resultWindowStart = 0;
+      state.visibleLimit = initialFilmLimit;
+      getFilmNavigation().rememberPosition();
+      await render();
+      const results = document.querySelector('#catalogue-results');
+      results.focus({ preventScroll: true });
+      results.scrollIntoView({ block: 'start' });
     });
     loadMoreButton.addEventListener('click', async (event) => {
       const keyboardActivation = event.detail === 0;

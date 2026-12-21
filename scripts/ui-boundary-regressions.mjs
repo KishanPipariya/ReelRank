@@ -38,13 +38,13 @@ export async function checkBoundaryRegressions({ openFixture, baseUrl, fixture, 
       await page.locator('#search-input').fill('Restoration');
       await page.locator('#preset-name').fill(presets[0].name.toUpperCase());
       await page.locator('#preset-save').click();
-      assert.match(await page.locator('#preset-status').textContent(), /^Saved/);
+      assert.match(await page.locator('#preset-status').textContent(), /^Replaced/);
       const replacement = await stored();
       assert.equal(replacement.length, savedViewLimit);
-      assert.equal(replacement.at(-1).state.query, 'Restoration');
+      assert.equal(replacement[0].state.query, 'Restoration');
       await page.reload({ waitUntil: 'domcontentloaded' });
       await settled(page);
-      assert.equal((await stored()).at(-1).state.query, 'Restoration');
+      assert.equal((await stored())[0].state.query, 'Restoration');
       if (await page.locator('#catalogue-tools').getAttribute('open') === null) await page.locator('#catalogue-tools>summary').click();
       if (await page.locator('#saved-views').getAttribute('open') === null) await page.locator('#saved-views>summary').click();
       await page.locator('#preset-status .preset-undo').click();

@@ -201,8 +201,8 @@ async function inspectComposedLayout({ page, width }) {
     dark: matchMedia('(prefers-color-scheme: dark)').matches,
   })), { direction: 'rtl', font: '32px', dark: true });
   const active = page.locator('#active-genre-filters');
-  const drama = active.getByRole('button', { name: 'Remove Drama genre filter' });
-  const thriller = active.getByRole('button', { name: 'Remove Thriller genre filter' });
+  const drama = active.getByRole('button', { name: 'Drama. Remove filter' });
+  const thriller = active.getByRole('button', { name: 'Thriller. Remove filter' });
   await drama.focus();
   await drama.press('Enter');
   assert.deepEqual(new URL(page.url()).searchParams.getAll('genre'), ['Thriller']);

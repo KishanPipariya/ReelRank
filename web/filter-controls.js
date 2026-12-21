@@ -19,7 +19,7 @@ export function createFilterControls({ state, sources, elements, actions }) {
     chip.type = 'button';
     chip.className = 'active-genre-chip';
     chip.textContent = `${label} ×`;
-    chip.setAttribute('aria-label', `${label}. ${ariaLabel}`);
+    chip.setAttribute('aria-label', ariaLabel === 'Clear search' ? label : `${label}. Remove filter`);
     const fallback = container === elements.mobileFilterActiveFilters
       ? () => elements.mobileFilterCloseButton
       : activeChipFallback;
@@ -149,18 +149,10 @@ export function createFilterControls({ state, sources, elements, actions }) {
     elements.countryIndexOptions.querySelectorAll('[data-country]').forEach((button) => {
       const selected = button.dataset.country === state.country;
       button.setAttribute('aria-pressed', String(selected));
-      if (selected && button.hidden) {
-        elements.countryIndexSearch.value = '';
-        actions.setCountryIndexExpanded(true);
-      }
     });
     elements.languageIndexOptions.querySelectorAll('[data-language]').forEach((button) => {
       const selected = button.dataset.language === state.language;
       button.setAttribute('aria-pressed', String(selected));
-      if (selected && button.hidden) {
-        elements.languageIndexSearch.value = '';
-        actions.setLanguageIndexExpanded(true);
-      }
     });
     elements.posterDisplayButton.classList.toggle('is-active', state.view === 'posters');
     elements.posterDisplayButton.setAttribute('aria-pressed', String(state.view === 'posters'));

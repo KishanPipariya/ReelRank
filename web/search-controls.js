@@ -66,6 +66,7 @@ export function bindSearchInput({ elements, state, catalogueHistory, render }) {
     catalogueHistory.beginSearchEdit();
     if (!searchInput.value.trim() && state.sort === 'relevance') state.sort = 'rank';
     state.visibleLimit = initialFilmLimit;
+    state.resultWindowStart = 0;
     catalogueHistory.queueSearchUrlUpdate();
     window.clearTimeout(searchRenderTimer);
     searchRenderTimer = window.setTimeout(() => { void render(); }, 120);

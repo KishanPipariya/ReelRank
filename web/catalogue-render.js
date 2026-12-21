@@ -231,12 +231,14 @@ export function createCatalogueRenderer({
     const ledgerView = state.view === 'ledger';
     const rankedPosterView = !ledgerView && state.sort === 'rank';
     // The top-billed films count toward the visible limit, so the wall and the table show the same number of films.
-    const highlighted = rankedPosterView && !query ? matching.slice(0, 3) : [];
+    const highlighted = rankedPosterView && !query && !state.resultWindowStart ? matching.slice(0, 3) : [];
     updateWideRails({ state, query, matchingCount: matching.length, sources: store.availableSourceLists, hasActiveSelection, hasTopFilms: highlighted.length > 0, films: store.films, actions: selectionActions });
-    const shown = matching.slice(0, state.visibleLimit);
+    const start = Math.min(state.resultWindowStart || 0, matching.length);
+    const shown = matching.slice(start, start + state.visibleLimit);
+    document.querySelector('#return-first-results').hidden = !start;
     store.currentShownCount = shown.length;
     store.currentMatchCount = matching.length;
-    matchingFilmsCount.textContent = `Showing ${shown.length.toLocaleString('en-US')} of ${matching.length.toLocaleString('en-US')} ${matching.length === 1 ? 'film' : 'films'}`;
+    matchingFilmsCount.textContent = `Showing ${start && shown.length ? `${(start + 1).toLocaleString('en-US')}–${(start + shown.length).toLocaleString('en-US')}` : shown.length.toLocaleString('en-US')} of ${matching.length.toLocaleString('en-US')} ${matching.length === 1 ? 'film' : 'films'}`;
     topBilled.hidden = !rankedPosterView || highlighted.length === 0;
     grid.hidden = ledgerView;
     filmLedgerView.hidden = !ledgerView;
@@ -284,11 +286,11 @@ export function createCatalogueRenderer({
       watchSwitch.textContent = `Show ${alternateCount.toLocaleString('en-US')} ${alternate} ${alternateCount === 1 ? 'film' : 'films'}`;
       emptyResultActions.hidden = false;
     }
-    selectionEnd.hidden = matching.length === 0 || shown.length < matching.length;
+    selectionEnd.hidden = matching.length === 0 || start + shown.length < matching.length;
     selectionEnd.textContent = `End of this selection · ${matching.length} ${matching.length === 1 ? 'film' : 'films'}`;
-    loadMoreButton.hidden = matching.length <= shown.length;
+    loadMoreButton.hidden = matching.length <= start + shown.length;
     if (!loadMoreButton.hidden) {
-      const remaining = matching.length - shown.length;
+      const remaining = matching.length - start - shown.length;
       const nextBatch = Math.min(filmBatchSize, remaining);
       loadMoreButton.textContent = `Show ${nextBatch} more ${nextBatch === 1 ? 'film' : 'films'} · ${new Intl.NumberFormat('en-US').format(remaining)} left`;
     }
@@ -297,7 +299,8 @@ export function createCatalogueRenderer({
     const resultAnnouncement = document.querySelector('#results-announcement');
     const filterDescription = [state.filter === 'all' ? '' : `${state.filter} only`, state.genres.length ? `genres: ${state.genres.join(' and ')}` : '', state.directors.length ? `directors: ${state.directors.join(' or ')}` : '', state.sourceLists.length ? `source lists: ${state.sourceLists.map((url) => sourceListLabel(url, store.availableSourceLists)).join(state.sourceListMode === 'all' ? ' and ' : ' or ')}` : '', state.country ? `country: ${state.country}` : '', state.language ? `original language: ${state.language === 'unknown' ? 'unknown' : languageNameFor(state.language)}` : '', state.decade !== '' ? `decade: ${state.decade}s` : '', state.runtime ? `runtime: ${state.runtime === 'under-90' ? 'under 90 minutes' : state.runtime === '90-120' ? '90 to 120 minutes' : 'over 120 minutes'}` : ''].filter(Boolean).join(', ');
     const sortDescription = state.sort === 'rank' ? '' : `, sorted by ${sortSelect.options[sortSelect.selectedIndex].text}`;
-    resultAnnouncement.textContent = `Showing ${shown.length} of ${matching.length} matching ${matching.length === 1 ? 'film' : 'films'}${filterDescription ? `, ${filterDescription}` : ''}${sortDescription}${query ? ` for ${searchInput.value.trim()}` : ''}.`;
+    const announcedRange = start && shown.length ? `${start + 1} to ${start + shown.length}` : shown.length;
+    resultAnnouncement.textContent = `Showing ${announcedRange} of ${matching.length} matching ${matching.length === 1 ? 'film' : 'films'}${filterDescription ? `, ${filterDescription}` : ''}${sortDescription}${query ? ` for ${searchInput.value.trim()}` : ''}.`;
     getFilmViews().refreshFilmNavigation();
     if (snapshotFilmRestorePending) {
       snapshotFilmRestorePending = false;

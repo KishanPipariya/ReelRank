@@ -116,6 +116,7 @@ export function createFilmDetail({
   });
 
   function bind() {
+    document.querySelector('#clear-unavailable-film').addEventListener('click', () => filmNavigation.clearUnavailableFilm());
     filmDetailClose.addEventListener('click', () => filmDetailDialog.close());
     filmDetailDialog.addEventListener('close', () => {
       if (filmDetailDialog.open) {

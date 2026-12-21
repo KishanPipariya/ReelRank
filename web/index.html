@@ -443,6 +443,10 @@
               <div id="top-billed-feature" class="top-billed-feature"></div>
               <div id="top-billed-grid" class="top-billed-grid"></div>
             </section>
+            <div id="unavailable-film" class="unavailable-film" role="status" hidden>
+              <p>This film link is not available in the loaded catalogue. The catalogue may still be loading.</p>
+              <button id="clear-unavailable-film" type="button">Clear film link</button>
+            </div>
             <div id="status-message" class="status-message" role="status">
               <p id="status-message-copy">Loading your snapshot…</p>
               <div id="empty-result-actions" class="empty-result-actions" hidden>
@@ -470,6 +474,7 @@
               </div>
               <div class="ledger-floating-head" aria-hidden="true" hidden></div>
             </div>
+            <button id="return-first-results" class="load-more" type="button" hidden>Return to first results</button>
             <button id="load-more" class="load-more" type="button" hidden>Show more films</button>
             <p id="selection-end" class="selection-end" hidden></p>
             <button id="back-to-filters" class="back-to-filters" type="button" aria-label="Return to search and filters" hidden>Filters</button>

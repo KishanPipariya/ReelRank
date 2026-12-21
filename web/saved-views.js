@@ -7,6 +7,7 @@ export function bindSavedViewControls(dependencies) {
     captureSavedView, applySavedView, getViewWithoutUrlOverride, applyLocalPreferences,
   } = dependencies;
   const presetName = document.querySelector('#preset-name');
+  const presetSave = document.querySelector('#preset-save');
   const presetList = document.querySelector('#preset-list');
   const presetApply = document.querySelector('#preset-apply');
   const presetDelete = document.querySelector('#preset-delete');
@@ -18,6 +19,15 @@ export function bindSavedViewControls(dependencies) {
     const selected = Boolean(presetList.value);
     presetApply.disabled = !selected;
     presetDelete.disabled = !selected;
+    const name = presetName.value.trim().toLocaleLowerCase();
+    presetSave.textContent = name && savedPresets().some((preset) => preset.name.toLocaleLowerCase() === name)
+      ? 'Replace view' : 'Save view';
+  }
+
+  function selectPreset(name) {
+    const option = [...presetList.options].find((item) => item.dataset.presetName?.toLocaleLowerCase() === name.toLocaleLowerCase());
+    presetList.value = option?.value || '';
+    syncPresetActions();
   }
 
   function showStatus(message, undo, undoLabel = 'Undo', undoneMessage = 'Change undone.', recovery = null) {
@@ -90,23 +100,28 @@ export function bindSavedViewControls(dependencies) {
   }
 
   presetList.addEventListener('change', syncPresetActions);
+  presetName.addEventListener('input', syncPresetActions);
 
-  document.querySelector('#preset-save').addEventListener('click', () => {
+  presetSave.addEventListener('click', () => {
     const name = presetName.value.trim();
     if (!name) { showStatus('Enter a name for this preset.'); presetName.focus(); return; }
     const previousPreferences = readPreferences();
-    const presets = savedPresets().filter((preset) => preset.name.toLocaleLowerCase() !== name.toLocaleLowerCase());
-    if (presets.length >= savedViewLimit) {
+    const presets = [...savedPresets()];
+    const existing = presets.findIndex((preset) => preset.name.toLocaleLowerCase() === name.toLocaleLowerCase());
+    if (existing < 0 && presets.length >= savedViewLimit) {
       showStatus(`You can save up to ${savedViewLimit} views. Delete a saved view or use an existing name to replace it.`);
       presetName.focus();
       return;
     }
-    presets.push({ name, state: captureSavedView() });
+    const savedName = existing < 0 ? name : presets[existing].name;
+    const view = { name: savedName, state: captureSavedView() };
+    if (existing < 0) presets.push(view);
+    else presets[existing] = view;
     if (!savePreferences({ presets })) { showStatus('Could not save this view in this browser.'); return; }
     renderPresets();
-    presetList.value = '';
-    syncPresetActions();
-    showStatus(`Saved “${name}”.`, () => {
+    presetName.value = '';
+    selectPreset(savedName);
+    showStatus(`${existing < 0 ? 'Saved' : 'Replaced'} “${savedName}”.`, () => {
       if (!replacePreferences(previousPreferences)) return false;
       renderPresets();
       return true;
@@ -120,7 +135,9 @@ export function bindSavedViewControls(dependencies) {
     if (!preset) { renderPresets(); showStatus('That saved view is no longer available. Choose another saved view.', null); return; }
     renderPresets();
     applySavedView(preset.state);
-    showStatus(`Applied “${preset.name}”.`, null);
+    if (pendingUndo && JSON.stringify(readPreferences()) !== pendingUndo.expected) {
+      showStatus(`Applied “${preset.name}”. Undo is unavailable because local preferences changed.`, null);
+    } else showStatus(`Applied “${preset.name}”.`);
   });
 
   document.querySelector('#preset-delete').addEventListener('click', () => {

@@ -1042,3 +1042,15 @@ test('All source-list facet counts retain the selected lists', async () => {
   assert.equal(counter.counts.sourceLists.get('a'), 2);
   assert.equal(counter.counts.sourceLists.get('c'), 1);
 });
+
+test('shared links preserve explicit HTML entry points and directory paths', async () => {
+  const { programmeShare } = await import('../web/programme-share.js');
+  const state = parseUrlState('');
+  for (const path of ['/catalogue/index.html', '/catalogue/index.htm', '/catalogue/']) {
+    const share = programmeShare('https://example.test' + path + '?q=old', state, '');
+    assert.equal(share.shareable, true);
+    assert.equal(new URL(share.url).pathname, path);
+  }
+  const configured = programmeShare('https://example.test/', state, '', [], 'https://public.test/catalogue/index.html');
+  assert.equal(new URL(configured.url).pathname, '/catalogue/index.html');
+});
