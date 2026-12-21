@@ -240,6 +240,24 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; opacity:
 .hero { min-height: 176px; position: relative; display: flex; align-items: center; justify-content: space-between; gap: clamp(var(--space-4), 3vw, var(--space-6)); overflow: hidden; margin-top: var(--space-3); padding: 20px 7%; background: var(--forest); color: var(--hero-cream); box-shadow: inset 0 13px 0 var(--color-11171130), inset 0 -13px 0 var(--color-11171130); }
 .hero::after { position: absolute; z-index: 0; inset: 0; background: radial-gradient(ellipse at 76% 48%, var(--color-e8876030) 0, var(--color-e8876014) 23%, transparent 57%), radial-gradient(ellipse at 10% 0%, var(--color-b5d67a16) 0, transparent 48%); content: ''; pointer-events: none; }
 .hero::before { position: absolute; z-index: 1; inset: var(--space-4); border: 1px solid var(--color-d4e6c72b); content: ''; pointer-events: none; }
+.hero-artwork { display: none; }
+@media screen and (min-width: 701px) and (forced-colors: none) {
+  .hero.has-artwork .hero-artwork {
+    width: 62%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: block;
+    object-fit: cover;
+    object-position: center 40%;
+    pointer-events: none;
+  }
+  .hero.has-artwork::after {
+    background: linear-gradient(90deg, #243d31 0%, #243d31 48%, rgb(36 61 49 / 98%) 68%, rgb(36 61 49 / 80%) 82%, rgb(24 40 32 / 55%) 100%);
+  }
+  .hero.has-artwork .hero-stamp { visibility: hidden; }
+}
 .hero-copy { min-width: 0; position: relative; z-index: 2; display: flex; flex: 1 1 0; flex-direction: column; align-items: flex-start; gap: var(--space-3); max-width: 840px; }
 html[dir="rtl"] .hero-copy { text-align: right; }
 .hero h1 { font-size: clamp(48px, 4.5vw, 64px); line-height: .98; letter-spacing: -.04em; }

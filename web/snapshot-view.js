@@ -4,6 +4,7 @@ import { editionColophonFor, formatEditionDate } from './catalogue-text.js';
 import { isLocalDevHost, selectedDevDataMode } from './dev-data.js';
 import { formatUpdatedAt, updateEditionFreshness } from './edition-freshness.js';
 import { registerFilmIdentifiers } from './film-navigation.js';
+import { updateHeroArtwork } from './hero-artwork.js';
 import { safeUrl } from './safe-url.js';
 import { prepareFilmsWithSourceLists } from './source-lists.js';
 
@@ -52,6 +53,7 @@ export function createSnapshotView({ elements, store, readPreferences, searchSco
     store.activeSnapshot = snapshot;
     const snapshotUsername = snapshot.username.trim();
     store.films = prepareFilmsWithSourceLists(fullCatalogueFilms || snapshot.films, catalogueSourceLists);
+    updateHeroArtwork(store.films[0]);
     registerFilmIdentifiers(store.films);
     renderer.resetLargeCatalogueCache();
     catalogueQuery.resetSearchCache();
