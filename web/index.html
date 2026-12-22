@@ -43,7 +43,7 @@
         </div>
         <div class="wide-rail-actions">
           <p class="wide-rail-heading">Actions</p>
-          <button id="wide-open-filters" type="button">Search and filters</button>
+          <button id="wide-open-filters" type="button">Search films</button>
         </div>
       </nav>
       <aside id="wide-selection" class="wide-rail wide-selection" aria-label="Current selection" hidden>
@@ -212,8 +212,9 @@
                               <input id="director-filter-search" type="search" placeholder="Find a director" autocomplete="off" />
                             </label>
                             <p>Choose any number of directors. Films can match any selected director.</p>
-                            <div id="director-filter-options" class="director-filter-options" role="group" aria-label="Director choices"></div>
                             <p id="director-filter-status" role="status"></p>
+                            <div id="director-filter-options" class="director-filter-options" role="group" aria-label="Director choices"></div>
+                            <button id="director-filter-more" class="facet-show-all" type="button" hidden>Show more directors</button>
                           </div>
                         </details>
                         <details id="source-list-filter" class="more-filter-group source-list-filter" name="more-filter-group" hidden>

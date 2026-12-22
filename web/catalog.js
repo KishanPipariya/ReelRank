@@ -56,7 +56,7 @@ function literalSearchText(value) {
 
 const internalSearchPunctuation = /(?<=\p{L})['’‐‑–—·.-](?=\p{L})/u;
 
-function joinedSearchText(value) {
+export function joinedSearchText(value) {
   return normalizeSearchText(String(value || '').replace(/(?<=\p{L})['’‐‑–—·.-](?=\p{L})/gu, ''));
 }
 

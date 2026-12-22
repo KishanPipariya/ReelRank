@@ -736,11 +736,31 @@ function detailNavigationFor(film, { footer = false } = {}) {
   return null;
 }
 
+function syncShowInCatalogue(film, links) {
+  if (!links) return;
+  let show = links.querySelector('.show-in-catalogue');
+  const available = getCurrentMatchingFilms().includes(film);
+  if (!available) {
+    if (show === document.activeElement) filmDetailDialog.querySelector('.film-detail-close')?.focus({ preventScroll: true });
+    show?.remove();
+    return;
+  }
+  if (!show) {
+    show = document.createElement('button');
+    show.type = 'button';
+    show.className = 'film-detail-external-link show-in-catalogue';
+    show.textContent = 'Show in catalogue';
+    show.addEventListener('click', () => { void showInCatalogue(detailFilm || film); });
+    links.prepend(show);
+  }
+}
+
 function refreshFilmNavigation() {
   if (!filmDetailDialog.open || !detailFilm) return;
   const matching = getCurrentMatchingFilms();
   const identifier = filmIdentifier(detailFilm);
   const film = findFilmByIdentifier(getFilms(), identifier) || detailFilm;
+  syncShowInCatalogue(film, filmDetailContent.querySelector('.film-detail-links'));
   if (matching === detailNavigationFilms && film === detailFilm) return;
   const previous = filmDetailContent.querySelector('.film-detail-navigation');
   const footer = filmDetailContent.querySelector('.film-detail-navigation-footer');
@@ -1153,14 +1173,7 @@ function renderFilmDetails(film, retainFocus = false) {
   }
   const links = document.createElement('div');
   links.className = 'film-detail-links';
-  if (getCurrentMatchingFilms().includes(film)) {
-    const show = document.createElement('button');
-    show.type = 'button';
-    show.className = 'film-detail-external-link';
-    show.textContent = 'Show in catalogue';
-    show.addEventListener('click', () => { void showInCatalogue(film); });
-    links.append(show);
-  }
+  syncShowInCatalogue(film, links);
   const tmdbUrl = safeUrl(film.tmdb_url, ['themoviedb.org']);
   if (tmdbUrl) links.append(makeLink('Film data on TMDB ↗', tmdbUrl, 'film-detail-external-link'));
   const letterboxdUrl = safeUrl(film.letterboxd_url, ['letterboxd.com']);

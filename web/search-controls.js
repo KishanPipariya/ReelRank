@@ -16,7 +16,7 @@ export function createSearchScope({ elements }) {
     if (searchInput.dataset.queryMissingFromUrl === 'true') urlNotes.push('This search is too long to keep in a link and will reset if you reload.');
     if (searchInput.dataset.filtersMissingFromUrl === 'true') urlNotes.push('Some active filters or the selected order will reset if you reload because the link is too long.');
     const urlNote = urlNotes.length ? ` ${urlNotes.join(' ')}` : '';
-    const help = `Search within ${formatted} ${noun} matching the active filters. Results follow the selected sort. Press slash to focus search; Escape to clear it.${urlNote}`;
+    const help = `Search titles, years, directors, genres and source lists within ${formatted} ${noun} matching the active filters. Available fields depend on film metadata. Results follow the selected sort. Press slash to focus search; Escape to clear it.${urlNote}`;
     if (searchScopeLabel.textContent !== label) searchScopeLabel.textContent = label;
     if (searchInput.placeholder !== placeholder) searchInput.placeholder = placeholder;
     if (searchHelp.textContent !== help) searchHelp.textContent = help;

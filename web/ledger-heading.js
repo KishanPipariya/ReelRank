@@ -22,7 +22,7 @@ export function bindLedgerHeading(view, shortcut) {
     const shortcutBounds = shortcut.getBoundingClientRect();
     const top = !shortcut.hidden && shortcutBounds.top <= 0 && shortcutBounds.bottom > 0
       ? shortcutBounds.bottom : 0;
-    if (heading.bottom > top || bounds.bottom <= top + heading.height) {
+    if (heading.top > top || bounds.bottom <= top + heading.height) {
       mirror.hidden = true;
       return;
     }

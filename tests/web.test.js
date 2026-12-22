@@ -5,7 +5,7 @@ import { graphemePrefix } from '../web/display-text.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { bestRelevanceFilm, bestRelevanceFilmInChunks, buildSearchText, compareFilms, compareRelevance, filmDecade, filmYearFor, filmYearNumberFor, matchesFilm, relevanceScore, sortFilmsByRelevanceInChunks, sortFilmsInChunks } from '../web/catalog.js';
+import { joinedSearchText, normalizeSearchText, bestRelevanceFilm, bestRelevanceFilmInChunks, buildSearchText, compareFilms, compareRelevance, filmDecade, filmYearFor, filmYearNumberFor, matchesFilm, relevanceScore, sortFilmsByRelevanceInChunks, sortFilmsInChunks } from '../web/catalog.js';
 import { snapshotLoadErrorMessage, validateSnapshot } from '../web/snapshot.js';
 import { parseUrlState, urlForState } from '../web/url-state.js';
 import { maxSearchLength, normalizeViewFacets, truncateSearch } from '../web/url-state.js';
@@ -21,6 +21,13 @@ import { createLocalPreferences, parsePresetImport } from '../web/local-preferen
 import { catalogueCsv } from '../web/catalogue-download.js';
 import { editionFreshness, formatUpdatedAt } from '../web/edition-freshness.js';
 import { snapshotForDevMode, snapshotForDevModeInChunks } from '../web/dev-data.js';
+
+test('director search can match names with internal punctuation removed', () => {
+  assert.equal(normalizeSearchText('Jean-Luc Godard'), 'jean luc godard');
+  assert.equal(joinedSearchText('Jean-Luc Godard'), 'jeanluc godard');
+  assert.equal(joinedSearchText('Wong Kar-wai'), 'wong karwai');
+  assert.equal(joinedSearchText('Céline Sciamma'), 'celine sciamma');
+});
 
 test('source lists use ascending catalogue size and alphabetical ties', () => {
   const urls = ['z', 'b', 'a', 'unknown', 'large'];

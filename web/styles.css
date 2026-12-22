@@ -1424,7 +1424,7 @@ html[data-input-modality='pointer'] .film-detail-keyboard-hint { visibility: hid
   .catalog-filter-dialog-clear, .catalog-filter-dialog-close { min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--control-border); border-radius: 2px; background: var(--surface); color: var(--control-ink); cursor: pointer; font-family: var(--mono); font-size: var(--type-caption); white-space: nowrap; }
   .catalog-filter-dialog-clear:disabled { opacity: .55; cursor: default; }
   .mobile-filter-dialog-body { min-height: 0; padding-inline: max(0px, env(safe-area-inset-left, 0px)) max(0px, env(safe-area-inset-right, 0px)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  .mobile-filter-active-filters { max-height: min(22dvh, 150px); display: flex; flex-wrap: wrap; gap: var(--space-2); overflow-y: auto; overscroll-behavior: contain; padding: var(--space-3) var(--space-3) 0; }
+  .mobile-filter-active-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--space-3) 0; }
   .mobile-filter-active-filters[hidden] { display: none; }
   .catalog-filter-dialog .catalog-filters-panel { width: 100%; max-height: none; position: static; margin: 0; padding: var(--space-3); border: 0; overflow: visible; }
   .catalog-filter-dialog-footer { display: block; padding: var(--space-3) max(var(--space-4), env(safe-area-inset-right, 0px)) calc(var(--space-3) + env(safe-area-inset-bottom, 0px)) max(var(--space-4), env(safe-area-inset-left, 0px)); border-top: 1px solid var(--line); background: var(--surface); }
@@ -2227,4 +2227,13 @@ html[dir='rtl'] .ledger-director-cell .director-filter { unicode-bidi: isolate; 
   .collection-tools > .filter-tabs { grid-column: 2; }
   .collection-tools > .catalog-filters { grid-column: 3; grid-row: 1; }
   .collection-tools > .catalogue-tools-disclosure { grid-column: 4; grid-row: 1; }
+}
+
+@media (max-width: 920px) {
+  .catalog-filter-dialog .country-index-options,
+  .catalog-filter-dialog .country-index-options.is-expanded,
+  .catalog-filter-dialog .genre-options {
+    max-height: none;
+    overflow: visible;
+  }
 }

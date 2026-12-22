@@ -97,7 +97,10 @@ export function bindWideRails({ filters, searchInput, clearFilters }) {
       filters.querySelector('summary').focus({ preventScroll: true });
     });
   }
-  document.querySelector('#wide-open-filters').addEventListener('click', openFilters);
+  document.querySelector('#wide-open-filters').addEventListener('click', () => {
+    searchInput.focus({ preventScroll: true });
+    searchInput.closest('.search-box').scrollIntoView({ block: 'start' });
+  });
   document.querySelector('#wide-edit-filters').addEventListener('click', openFilters);
   document.querySelector('#wide-clear-filters').addEventListener('click', () => {
     document.querySelector('#wide-open-filters').focus({ preventScroll: true });
