@@ -120,10 +120,16 @@ async function checkMobilePolish(page, width) {
     clientWidth: element.clientWidth,
   }));
   if (width <= 430) {
-    assert.equal(rail.overflowX, 'auto', `${width}px: top-billed cards scroll horizontally`);
-    assert.match(rail.scrollSnapType, /x\s+mandatory/, `${width}px: top-billed cards snap into place`);
-    assert.equal(rail.touchAction, 'auto', `${width}px: browser keeps native touch scrolling`);
-    assert.ok(rail.scrollWidth > rail.clientWidth, `${width}px: next card peeks into the rail`);
+    assert.notEqual(rail.overflowX, 'auto', `${width}px: top-billed cards do not scroll horizontally`);
+    assert.ok(rail.scrollWidth <= rail.clientWidth, `${width}px: top-billed cards fit the grid`);
+    const cards = await grid.locator('.film-card').evaluateAll((items) => items.map((item) => {
+      const rect = item.getBoundingClientRect();
+      return { left: rect.left, top: rect.top, width: rect.width };
+    }));
+    if (width <= 430) {
+      assert.equal(cards[0].top, cards[1].top, `${width}px: films 2 and 3 share a row`);
+      assert.ok(cards[0].left !== cards[1].left, `${width}px: both cards are visible`);
+    }
   } else {
     assert.notEqual(rail.overflowX, 'auto', `${width}px: wider layouts keep the grid`);
   }

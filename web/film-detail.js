@@ -23,7 +23,7 @@ export function createFilmDetail({
     directorCreditFor, countryRuntimeMetaFor, scoreMeterFor, genreChipFor, filmDetailButtonFor,
     filmAppearanceCountFor, originalFilmFactsFor, sourceListNotesFor, filmProgrammeNotesFor,
   } = fragments;
-  const { toggleDirector, toggleGenre, focusCollectionTitleAfterFilter } = actions;
+  const { toggleDirector, toggleGenre, toggleLanguage, focusCollectionTitleAfterFilter } = actions;
   let filmNavigation;
 
   const filmViews = createFilmViews({
@@ -40,6 +40,7 @@ export function createFilmDetail({
     filmAppearanceCountFor,
     toggleDirector,
     toggleGenre,
+    toggleLanguage,
     focusCollectionTitleAfterFilter,
     originalFilmFactsFor,
     sourceListNotesFor,

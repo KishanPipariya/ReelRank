@@ -25,6 +25,7 @@ export function countLanguages(films) {
 export function createContextualFacetCounter(filters, { matches, matchesWatch, sourceListUrlsForFilm }) {
   const countryContext = { ...filters, country: '' };
   const decadeContext = { ...filters, decade: '' };
+  const genreContext = filters.genreMode === 'any' ? { ...filters, genres: [] } : filters;
   const sourceListContext = filters.sourceListMode === 'all' ? filters : { ...filters, sourceLists: [] };
   const languageContext = { ...filters, language: '' };
   const runtimeContext = { ...filters, runtime: '' };
@@ -46,7 +47,7 @@ export function createContextualFacetCounter(filters, { matches, matchesWatch, s
       if (decade !== null) increment(counts.decades, decade);
     }
     // Genre counts retain every selected genre because selections combine with AND.
-    if (matches(film, filters)) incrementNamedValues(counts.genres, film.genres);
+    if (matches(film, genreContext)) incrementNamedValues(counts.genres, film.genres);
     if (matches(film, sourceListContext)) incrementNamedValues(counts.sourceLists, sourceListUrlsForFilm(film));
     countLanguage(film);
     if (matches(film, runtimeContext)) {

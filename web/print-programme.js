@@ -1,3 +1,4 @@
+import { decadeDescription } from './decade-selection.js';
 import { sourceListLabel } from './source-list-label.js';
 import { graphemePrefix } from './display-text.js';
 import { runtimeLabelFor } from './runtime-label.js';
@@ -73,9 +74,9 @@ export function createProgrammePrinter(dependencies) {
       state.sourceLists.length ? `liked lists: ${state.sourceLists.map((url) => sourceListLabel(url, availableSourceLists)).join(state.sourceListMode === 'all' ? ' and ' : ' or ')}` : '',
       state.country ? `country: ${state.country}` : '',
       state.language ? `original language: ${state.language === 'unknown' ? 'unknown' : languageNameFor(state.language)}` : '',
-      state.decade !== '' ? `decade: ${state.decade}s` : '',
+      state.decade !== '' ? `decades: ${decadeDescription(state.decade)}` : '',
       state.runtime ? `runtime: ${state.runtime === 'under-90' ? 'under 90 min' : state.runtime === '90-120' ? '90–120 min' : 'over 120 min'}` : '',
-      state.genres.length ? `genres: ${state.genres.join(' and ')}` : '',
+      state.genres.length ? `genres: ${state.genres.join(state.genreMode === 'any' ? ' or ' : ' and ')}` : '',
       query ? `search: ${query}` : '',
     ].filter(Boolean);
     const partialScope = loadedCount < rankedCount

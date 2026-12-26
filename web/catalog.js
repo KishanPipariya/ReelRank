@@ -1,3 +1,4 @@
+import { decadeValues } from './decade-selection.js';
 import { canonicalLanguageCode } from './language-label.js';
 
 const OPTIONAL_ARABIC_MARKS = /[\u0610-\u061A\u064B-\u0652\u0656-\u065E\u0670\u06D6-\u06ED\u08D3-\u08FF]/u;
@@ -106,7 +107,9 @@ function searchQueryFor(value) {
 
 export function matchesFilm(film, filters, sourceListUrls = film._sourceListUrls || [], sourceListLabels = [], searchText = buildSearchText(film, sourceListLabels)) {
   const genres = Array.isArray(film.genres) ? film.genres : [];
-  if (filters.genres?.length && !filters.genres.every((genre) => genres.includes(genre))) return false;
+  if (filters.genres?.length && !(filters.genreMode === 'any'
+    ? filters.genres.some((genre) => genres.includes(genre))
+    : filters.genres.every((genre) => genres.includes(genre)))) return false;
   const directors = Array.isArray(film.directors) ? film.directors : [];
   if (filters.directors?.length && !filters.directors.some((director) => directors.includes(director))) return false;
   if (filters.sourceLists?.length && !(filters.sourceListMode === 'all'
@@ -117,7 +120,10 @@ export function matchesFilm(film, filters, sourceListUrls = film._sourceListUrls
     const code = canonicalLanguageCode(film.original_language) || 'unknown';
     if (code !== canonicalLanguageCode(filters.language)) return false;
   }
-  if (filters.decade !== undefined && filters.decade !== '' && filmDecade(film) !== filters.decade) return false;
+  if (filters.decade !== undefined && filters.decade !== '') {
+    const decades = decadeValues(filters.decade);
+    if (decades.length && !decades.includes(filmDecade(film))) return false;
+  }
   if (filters.runtime) {
     const runtime = Number(film.runtime_minutes);
     if (!Number.isInteger(runtime) || runtime <= 0) return false;

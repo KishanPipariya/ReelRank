@@ -1,3 +1,4 @@
+import { decadeSelection, decadeValues } from './decade-selection.js';
 import { initialFilmLimit } from './catalogue-pagination.js';
 import { canonicalLanguageCode } from './language-label.js';
 import { canonicalSourceLists } from './source-lists.js';
@@ -76,7 +77,18 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
   }
 
   function setDecade(decade) {
-    state.decade = decade === '' ? '' : Number(decade);
+    state.decade = decadeSelection(decade);
+    commitCatalogueChange();
+  }
+
+  function toggleDecade(decade) {
+    const values = decadeValues(state.decade);
+    const year = Number(decade);
+    setDecade(decade === '' ? [] : values.includes(year) ? values.filter((value) => value !== year) : [...values, year]);
+  }
+
+  function setGenreMode(mode) {
+    state.genreMode = mode === 'any' ? 'any' : 'all';
     commitCatalogueChange();
   }
 
@@ -96,7 +108,7 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
   function captureSavedView() {
     return {
       query: searchInput.value.trim(), filter: state.filter, sort: state.sort,
-      genres: [...state.genres], directors: [...state.directors], sourceLists: [...state.sourceLists], sourceListMode: state.sourceListMode,
+      genres: [...state.genres], genreMode: state.genreMode, directors: [...state.directors], sourceLists: [...state.sourceLists], sourceListMode: state.sourceListMode,
       country: state.country, language: state.language, decade: state.decade,
       runtime: state.runtime, view: state.view,
     };
@@ -135,6 +147,8 @@ export function createCatalogueActions({ elements, state, sourceLabels, catalogu
     toggleLanguage,
     toggleCountry,
     setDecade,
+    toggleDecade,
+    setGenreMode,
     setRuntime,
     setView,
     captureSavedView,

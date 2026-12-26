@@ -1,3 +1,4 @@
+import { decadeValues } from './decade-selection.js';
 import { languageNameFor } from './catalogue-text.js';
 import { sourceListLabel } from './source-list-label.js';
 import { safeUrl } from './safe-url.js';
@@ -135,7 +136,7 @@ export function updateWideRails({ state, query, matchingCount, sources, hasActiv
     ...state.sourceLists.map((url) => ['List: ' + sourceListLabel(url, sources), () => actions.toggleSourceList(url)]),
     state.country ? ['Country: ' + state.country, () => actions.setCountry('')] : null,
     state.language ? ['Language: ' + languageNameFor(state.language), () => actions.setLanguage('')] : null,
-    state.decade !== '' ? [state.decade + 's', () => actions.setDecade('')] : null,
+    ...decadeValues(state.decade).map((year) => [`${year}s`, () => actions.toggleDecade(year)]),
     state.runtime ? [state.runtime === 'under-90' ? 'Under 90 min' : state.runtime === '90-120' ? '90–120 min' : 'Over 120 min', () => actions.setRuntime('')] : null,
   ].filter(Boolean);
   const list = document.querySelector('#wide-filter-list');

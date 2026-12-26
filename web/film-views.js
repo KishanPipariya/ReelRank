@@ -1,5 +1,6 @@
 import { genresWithSelectedFirst, posterFallbackFor, responsivePosterAttrs, setGenreLabel } from './film-components.js';
 import { filmIdentifier, findFilmByIdentifier } from './film-navigation.js';
+import { canonicalLanguageCode, languageLabel } from './language-label.js';
 import { filmYearFor } from './catalog.js';
 
 const filmMetadataBatchSize = 8;
@@ -69,7 +70,7 @@ function appendProgressiveGenreTags(container, genres, genreChipFor, { initialCo
 export function createFilmViews(dependencies) {
   const {
     getFilms, getFilmRank, state, safeUrl, makeLink, directorCreditFor, countryRuntimeMetaFor,
-    genreChipFor, filmDetailButtonFor, filmAppearanceCountFor, toggleDirector, toggleGenre,
+    genreChipFor, filmDetailButtonFor, filmAppearanceCountFor, toggleDirector, toggleGenre, toggleLanguage,
     focusCollectionTitleAfterFilter,
     originalFilmFactsFor, sourceListNotesFor, filmProgrammeNotesFor,
     filmDetailContent, filmDetailDialog, lockModalScroll, unlockModalScroll, registerBackdropDismiss, getCurrentMatchingFilms,
@@ -526,6 +527,34 @@ async function loadPosterGallery(film, currentPosterUrl, request, { retry = fals
   posterViewerGalleryRetry.hidden = true;
   retryPosterGallery = null;
 }
+
+const posterStage = posterViewerImage.parentElement;
+let swipeStart = null;
+posterStage.addEventListener('pointerdown', (event) => {
+  if (event.pointerType !== 'touch' || !posterStage.classList.contains('is-fit')) return;
+  swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  posterStage.setPointerCapture(event.pointerId);
+});
+posterStage.addEventListener('pointercancel', () => { swipeStart = null; });
+posterStage.addEventListener('pointerup', (event) => {
+  if (!swipeStart || swipeStart.id !== event.pointerId) return;
+  const dx = event.clientX - swipeStart.x;
+  const dy = event.clientY - swipeStart.y;
+  swipeStart = null;
+  if (!posterStage.classList.contains('is-fit') || Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const options = [...posterViewerGallery.querySelectorAll('.poster-viewer-option')];
+  if (posterViewerGallery.hidden || options.length < 2) return;
+  const index = options.findIndex((option) => option.dataset.posterUrl === posterViewerCaption.dataset.posterUrl);
+  if (index < 0) return;
+  const direction = getComputedStyle(posterStage).direction === 'rtl' ? -1 : 1;
+  const next = options[index + (dx < 0 ? 1 : -1) * direction];
+  if (!next || !activePosterFilm) return;
+  const caption = [activePosterFilm.title, filmYearFor(activePosterFilm), next.dataset.posterLanguage, next.dataset.posterPosition].filter(Boolean).join(' · ');
+  void previewPoster(activePosterFilm, next.dataset.posterUrl, {
+    caption,
+    onReady: () => { posterViewerFeedback.textContent = 'Preview only. Select a thumbnail to save this poster.'; },
+  });
+});
 
 posterViewerZoom.addEventListener('click', () => {
   if (posterViewerZoom.getAttribute('aria-disabled') === 'true') return;
@@ -1076,12 +1105,14 @@ function renderFilmDetails(film, retainFocus = false) {
   copy.append(year);
   if (navigation) copy.append(navigation);
   const originalFacts = originalFilmFactsFor(film);
-  if (originalFacts) {
-    const originalTitleTerm = [...originalFacts.querySelectorAll('dt')]
+  const knownLanguage = canonicalLanguageCode(film.original_language);
+  if (originalFacts || (knownLanguage && knownLanguage !== 'unknown')) {
+    const originalTitleTerm = [...(originalFacts?.querySelectorAll('dt') || [])]
       .find((term) => term.textContent === 'Original title');
     const originalTitle = originalTitleTerm?.nextElementSibling;
-    const languageTerm = [...originalFacts.querySelectorAll('dt')].find((term) => term.textContent === 'Original language');
-    const languageValue = languageTerm?.nextElementSibling;
+    const languageTerm = [...(originalFacts?.querySelectorAll('dt') || [])].find((term) => term.textContent === 'Original language');
+    const languageValue = languageTerm?.nextElementSibling || (knownLanguage && knownLanguage !== 'unknown'
+      ? { textContent: `${languageLabel(knownLanguage)} (${knownLanguage.toUpperCase()})` } : null);
     const originalCredit = document.createElement('div');
     originalCredit.className = 'film-detail-original';
     originalCredit.setAttribute('role', 'group');
@@ -1101,7 +1132,19 @@ function renderFilmDetails(film, retainFocus = false) {
     if (languageValue) {
       const language = document.createElement('span');
       language.className = 'film-detail-original-language';
-      language.textContent = languageValue.textContent;
+      const code = canonicalLanguageCode(film.original_language) || 'unknown';
+      const filter = document.createElement('button');
+      filter.type = 'button';
+      filter.className = 'director-filter';
+      filter.textContent = languageValue.textContent;
+      filter.setAttribute('aria-label', `Filter by original language: ${languageValue.textContent}`);
+      filter.setAttribute('aria-pressed', String(state.language === code));
+      filter.addEventListener('click', () => {
+        closeFilmDetailsForFilter();
+        toggleLanguage(code);
+        focusCollectionTitleAfterFilter();
+      });
+      language.append(filter);
       originalCredit.append(language);
     }
     copy.append(originalCredit);

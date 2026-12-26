@@ -34,6 +34,7 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
     state.country = '';
     state.language = '';
     state.decade = '';
+    state.genreMode = 'all';
     state.runtime = '';
     actions.commitCatalogueChange();
     if (focusSearch) {
@@ -43,6 +44,7 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
   }
 
   function bind() {
+    document.querySelector('#genre-match').addEventListener('change', (event) => actions.setGenreMode(event.target.value));
     document.querySelector('#source-list-match').addEventListener('change', (event) => {
       actions.setSourceListMode(event.target.value);
     });
@@ -92,7 +94,7 @@ export function createCatalogueControls({ elements, state, actions, catalogueHis
     ledgerDisplayButton.addEventListener('click', () => actions.setView('ledger'));
     decadeOptions.addEventListener('click', (event) => {
       const button = event.target.closest('[data-decade]');
-      if (button) actions.setDecade(button.dataset.decade);
+      if (button) actions.toggleDecade(button.dataset.decade);
     });
     runtimeOptions.addEventListener('click', (event) => {
       const button = event.target.closest('[data-runtime]');

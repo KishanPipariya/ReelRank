@@ -21,14 +21,14 @@ export function createCatalogueQuery({ elements, state, store, sourceLabels }) {
 
   function largeCatalogueMatchKey(query) {
     return JSON.stringify([
-      query, state.filter, state.genres, state.directors, state.sourceLists, state.sourceListMode,
+      query, state.filter, state.genres, state.genreMode, state.directors, state.sourceLists, state.sourceListMode,
       state.country, state.language, state.decade, state.runtime,
     ]);
   }
 
   function catalogueFiltersFor(query) {
-    const { genres, directors, sourceLists, sourceListMode, country, language, decade, runtime } = state;
-    return { query, genres, directors, sourceLists, sourceListMode, country, language, decade, runtime };
+    const { genres, genreMode, directors, sourceLists, sourceListMode, country, language, decade, runtime } = state;
+    return { query, genres, genreMode, directors, sourceLists, sourceListMode, country, language, decade, runtime };
   }
 
   function createCatalogueSelectionFor(query) {

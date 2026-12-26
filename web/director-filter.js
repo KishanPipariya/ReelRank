@@ -19,7 +19,7 @@ export function createDirectorFilter({ state, store, searchInput, toggleDirector
   let extraPages = 0;
 
   function keyForContext() {
-    return JSON.stringify([searchInput.value.trim(), state.filter, state.genres, state.sourceLists, state.sourceListMode,
+    return JSON.stringify([searchInput.value.trim(), state.filter, state.genres, state.genreMode, state.sourceLists, state.sourceListMode,
       state.country, state.language, state.decade, state.runtime]);
   }
 

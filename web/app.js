@@ -49,7 +49,7 @@ const savePreferences = (patch) => {
 const replacePreferences = preferences.replace;
 const storedPreferences = readPreferences();
 const urlParamsAtStart = new URLSearchParams(window.location.search);
-const urlHasState = ['q', 'filter', 'sort', 'genre', 'director', 'list', 'list-match', 'country', 'language', 'decade', 'runtime', 'view'].some((key) => urlParamsAtStart.has(key));
+const urlHasState = ['q', 'filter', 'sort', 'genre', 'genre-match', 'director', 'list', 'list-match', 'country', 'language', 'decade', 'runtime', 'view'].some((key) => urlParamsAtStart.has(key));
 const state = {
   ...parseUrlState(window.location.search),
   ...(!urlHasState && ['posters', 'ledger'].includes(storedPreferences.view) ? { view: storedPreferences.view } : {}),
@@ -70,6 +70,7 @@ function syncControls() {
   filterControls.syncControls();
   facetOptions.updateCountryIndexVisibility();
   facetOptions.updateLanguageIndexVisibility();
+  facetOptions.updateDecadeIndexVisibility();
   facetOptions.updateGenreOptionVisibility();
   facetOptions.updateSourceListOptionVisibility();
 }

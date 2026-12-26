@@ -24,6 +24,7 @@ export function createProgrammeControls({ elements, state, store, catalogueQuery
     programmeShareDescription.textContent = next.description;
     programmeShareUrl.value = next.url;
     programmeShareCopy.disabled = !next.shareable;
+    document.querySelector('#programme-share-native').disabled = !next.shareable;
     programmeShareHelp.textContent = next.shareable
       ? 'Opens this selection with the same filters, sorting, and layout. Results follow the current catalogue.'
       : next.localFixture
@@ -58,6 +59,21 @@ export function createProgrammeControls({ elements, state, store, catalogueQuery
   });
 
   function bind() {
+    const nativeShare = document.querySelector('#programme-share-native');
+    nativeShare.hidden = typeof navigator.share !== 'function';
+    nativeShare.addEventListener('click', async () => {
+      updateProgrammeShare();
+      if (!currentShare?.shareable || !navigator.share) return;
+      const data = { title: 'ReelRank programme', url: currentShare.url };
+      if (navigator.canShare && !navigator.canShare(data)) {
+        programmeShareStatus.textContent = 'Sharing is unavailable. Copy the view link instead.';
+        return;
+      }
+      try { await navigator.share(data); }
+      catch (error) {
+        if (error.name !== 'AbortError') programmeShareStatus.textContent = 'Sharing failed. Copy the view link instead.';
+      }
+    });
     programmeShareDetails.addEventListener('toggle', () => {
       if (programmeShareDetails.open) updateProgrammeShare();
     });

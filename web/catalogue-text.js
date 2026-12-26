@@ -1,3 +1,4 @@
+import { decadeDescription } from './decade-selection.js';
 import { filmDecade } from './catalog.js';
 import { graphemePrefix } from './display-text.js';
 import { languageLabel as formatLanguageLabel } from './language-label.js';
@@ -71,11 +72,11 @@ export function programmeHeadingFor({ state, query, matching, searchText, source
   }
   if (state.sourceLists.length > 1) return { eyebrow: 'Source-list selection', title: `${state.sourceLists.length} selected lists` };
   if (state.country && state.decade !== '') {
-    return { eyebrow: 'Films by country and decade', title: `${state.country} · ${state.decade}s` };
+    return { eyebrow: 'Films by country and decade', title: `${state.country} · ${decadeDescription(state.decade)}` };
   }
   if (state.country) return { eyebrow: 'Films by country', title: state.country };
   if (state.language) return { eyebrow: 'Films by original language', title: state.language === 'unknown' ? 'Unknown language' : languageNameFor(state.language) };
-  if (state.decade !== '') return { eyebrow: 'Films by decade', title: `${state.decade}s` };
+  if (state.decade !== '') return { eyebrow: 'Films by decade', title: decadeDescription(state.decade) };
   if (state.runtime) {
     const title = state.runtime === 'under-90' ? 'Under 90 minutes' : state.runtime === '90-120' ? '90–120 minutes' : 'Over 120 minutes';
     return { eyebrow: 'By running time', title };

@@ -1,3 +1,4 @@
+import { decadeDescription } from './decade-selection.js';
 import { filmBatchSize } from './catalogue-pagination.js';
 import { updateWideRails } from './wide-rails.js';
 import { bestRelevanceFilmInChunks, filmYearFor, relevanceScore, sortFilmsByRelevanceInChunks, sortFilmsInChunks } from './catalog.js';
@@ -297,11 +298,12 @@ export function createCatalogueRenderer({
     backToFilters.updateBackToFiltersVisibility();
     backToFilters.updateBackToFiltersLabel();
     const resultAnnouncement = document.querySelector('#results-announcement');
-    const filterDescription = [state.filter === 'all' ? '' : `${state.filter} only`, state.genres.length ? `genres: ${state.genres.join(' and ')}` : '', state.directors.length ? `directors: ${state.directors.join(' or ')}` : '', state.sourceLists.length ? `source lists: ${state.sourceLists.map((url) => sourceListLabel(url, store.availableSourceLists)).join(state.sourceListMode === 'all' ? ' and ' : ' or ')}` : '', state.country ? `country: ${state.country}` : '', state.language ? `original language: ${state.language === 'unknown' ? 'unknown' : languageNameFor(state.language)}` : '', state.decade !== '' ? `decade: ${state.decade}s` : '', state.runtime ? `runtime: ${state.runtime === 'under-90' ? 'under 90 minutes' : state.runtime === '90-120' ? '90 to 120 minutes' : 'over 120 minutes'}` : ''].filter(Boolean).join(', ');
+    const filterDescription = [state.filter === 'all' ? '' : `${state.filter} only`, state.genres.length ? `genres: ${state.genres.join(state.genreMode === 'any' ? ' or ' : ' and ')}` : '', state.directors.length ? `directors: ${state.directors.join(' or ')}` : '', state.sourceLists.length ? `source lists: ${state.sourceLists.map((url) => sourceListLabel(url, store.availableSourceLists)).join(state.sourceListMode === 'all' ? ' and ' : ' or ')}` : '', state.country ? `country: ${state.country}` : '', state.language ? `original language: ${state.language === 'unknown' ? 'unknown' : languageNameFor(state.language)}` : '', state.decade !== '' ? `decades: ${decadeDescription(state.decade)}` : '', state.runtime ? `runtime: ${state.runtime === 'under-90' ? 'under 90 minutes' : state.runtime === '90-120' ? '90 to 120 minutes' : 'over 120 minutes'}` : ''].filter(Boolean).join(', ');
     const sortDescription = state.sort === 'rank' ? '' : `, sorted by ${sortSelect.options[sortSelect.selectedIndex].text}`;
     const announcedRange = start && shown.length ? `${start + 1} to ${start + shown.length}` : shown.length;
     resultAnnouncement.textContent = `Showing ${announcedRange} of ${matching.length} matching ${matching.length === 1 ? 'film' : 'films'}${filterDescription ? `, ${filterDescription}` : ''}${sortDescription}${query ? ` for ${searchInput.value.trim()}` : ''}.`;
     getFilmViews().refreshFilmNavigation();
+    document.dispatchEvent(new Event('catalogue:rendered'));
     if (snapshotFilmRestorePending) {
       snapshotFilmRestorePending = false;
       restoreFilmFromUrl();

@@ -1512,19 +1512,11 @@ html[data-input-modality='pointer'] .film-detail-keyboard-hint { visibility: hid
   .hero-copy { gap: var(--space-2); }
   .hero h1 { font-size: clamp(32px, 8.5vw, 40px); }
   .top-billed-grid {
-    grid-auto-flow: column;
-    grid-auto-columns: min(76vw, 260px);
-    grid-template-columns: none;
-    gap: var(--space-4);
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 0 var(--space-3) var(--space-2);
-    overscroll-behavior-x: contain;
-    scroll-padding-inline: var(--space-3);
-    scroll-snap-type: x mandatory;
-    scrollbar-width: thin;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5) var(--space-3);
   }
-  .top-billed-grid .film-card { width: 100%; justify-self: stretch; scroll-snap-align: start; scroll-snap-stop: always; }
+  .top-billed-grid .film-card { width: 100%; justify-self: stretch; }
+  .film-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -2236,4 +2228,34 @@ html[dir='rtl'] .ledger-director-cell .director-filter { unicode-bidi: isolate; 
     max-height: none;
     overflow: visible;
   }
+}
+
+/* Preserve the title while navigating a scrollable ledger with the keyboard. */
+@media (min-width: 701px) {
+  html[data-input-modality='keyboard'] .film-ledger-table:focus-within thead th:nth-child(2),
+  html[data-input-modality='keyboard'] .film-ledger-table:focus-within tbody .ledger-film-cell {
+    position: sticky;
+    inset-inline-start: var(--ledger-catalogue-width);
+  }
+  html[data-input-modality='keyboard'] .film-ledger-table:focus-within thead th:first-child,
+  html[data-input-modality='keyboard'] .film-ledger-table:focus-within tbody .ledger-catalogue-number {
+    position: sticky;
+    inset-inline-start: 0;
+  }
+  .film-ledger-scroll:focus-within { scroll-padding-inline-start: var(--ledger-frozen-width, 0px); }
+}
+.poster-viewer-stage.is-fit { touch-action: pan-y; }
+
+.ledger-floating-track span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Use full-width cards when text is enlarged on a phone. */
+@media (max-width: 430px) {
+  :root[data-large-text='true'] .top-billed-grid,
+  :root[data-large-text='true'] .film-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 700px) {
+  .top-billed { border-inline: 0; }
+  .top-billed-grid .poster-link { border-top: 2px solid var(--rust-ink); }
+  .top-billed-grid .film-info { border-bottom: 2px solid var(--rust-ink); }
 }

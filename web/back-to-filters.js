@@ -1,3 +1,4 @@
+import { decadeDescription } from './decade-selection.js';
 import { languageLabel } from './catalogue-text.js';
 import { sourceListLabel } from './source-list-label.js';
 import { bindLedgerHeading } from './ledger-heading.js';
@@ -53,7 +54,7 @@ export function createBackToFilters({ elements, state, store, openMobileFilters 
       state.sourceLists.length ? `source lists ${state.sourceLists.map((url) => sourceListLabel(url, store.availableSourceLists)).join(state.sourceListMode === 'all' ? ' and ' : ' or ')}` : '',
       state.country ? `country ${state.country}` : '',
       state.language ? `original language ${languageLabel(state.language === 'unknown' ? '' : state.language)}` : '',
-      state.decade !== '' ? `decade ${state.decade}s` : '',
+      state.decade !== '' ? `decades ${decadeDescription(state.decade)}` : '',
       state.runtime ? `running time ${state.runtime === 'under-90' ? 'under 90 minutes' : state.runtime === '90-120' ? '90 to 120 minutes' : 'over 120 minutes'}` : '',
       searchInput.value.trim() ? `search ${searchInput.value.trim()}` : '',
       state.sort !== 'rank' ? `sorted by ${sortSelect.options[sortSelect.selectedIndex].text}` : '',

@@ -1,3 +1,4 @@
+import { decadeSelection, decadeValues } from './decade-selection.js';
 import { canonicalLanguageCode } from './language-label.js';
 
 const validFilters = new Set(['all', 'unwatched', 'watched']);
@@ -26,7 +27,7 @@ function boundedSearch(query) {
   return truncateSearch(query).trim();
 }
 
-export function normalizeViewFacets({ query = '', sort = 'rank', genres = [], directors = [], country = '', language = '', decade = '' }) {
+export function normalizeViewFacets({ query = '', sort = 'rank', genres = [], directors = [], country = '', language = '', decade = '', genreMode = 'all' }) {
   const nonblank = (values) => [...new Set(values.filter((value) => value.trim()))];
   const search = boundedSearch(query);
   return {
@@ -36,14 +37,15 @@ export function normalizeViewFacets({ query = '', sort = 'rank', genres = [], di
     directors: nonblank(directors),
     country: country.trim() ? country : '',
     language: canonicalLanguageCode(language),
-    decade: Number.isInteger(decade) && decade >= 1000 && decade <= 9999 ? decade : '',
+    decade: decadeSelection(decade),
+    genreMode: genreMode === 'any' ? 'any' : 'all',
   };
 }
 
 export function parseUrlState(search) {
   const params = new URLSearchParams(search);
   const filter = params.get('filter');
-  const decade = params.get('decade') || '';
+  const decades = params.getAll('decade').filter((value) => /^\d{4}$/.test(value)).map(Number);
   return {
     ...normalizeViewFacets({
       query: params.get('q') || '',
@@ -52,7 +54,8 @@ export function parseUrlState(search) {
       directors: params.getAll('director'),
       country: params.get('country') || '',
       language: params.get('language') || '',
-      decade: /^\d{4}$/.test(decade) ? Number(decade) : '',
+      decade: decades,
+      genreMode: params.get('genre-match'),
     }),
     filter: validFilters.has(filter) ? filter : 'all',
     sourceLists: [...new Set(params.getAll('list'))],
@@ -68,7 +71,7 @@ export function fitStateUrlBudget(url, { preserve = [] } = {}) {
     url.hash = '';
     const stateKeys = new Set([
       'q', 'filter', 'sort', 'genre', 'director', 'list', 'list-match', 'country', 'language',
-      'decade', 'runtime', 'view', 'film', 'data', 'demo',
+      'decade', 'genre-match', 'runtime', 'view', 'film', 'data', 'demo',
     ]);
     for (const key of new Set(url.searchParams.keys())) {
       if (url.href.length <= maxStateUrlLength) break;
@@ -76,14 +79,14 @@ export function fitStateUrlBudget(url, { preserve = [] } = {}) {
     }
   }
   if (url.href.length > maxStateUrlLength && !kept.has('q')) url.searchParams.delete('q');
-  for (const key of ['list', 'director', 'genre']) {
+  for (const key of ['list', 'director', 'genre', 'decade']) {
     while (url.href.length > maxStateUrlLength && url.searchParams.has(key) && !kept.has(key)) {
       const values = url.searchParams.getAll(key);
       url.searchParams.delete(key);
       values.slice(0, -1).forEach((value) => url.searchParams.append(key, value));
     }
   }
-  for (const key of ['country', 'language', 'decade', 'runtime', 'sort', 'filter', 'view', 'data', 'demo']) {
+  for (const key of ['country', 'language', 'genre-match', 'runtime', 'sort', 'filter', 'view', 'data', 'demo']) {
     if (url.href.length <= maxStateUrlLength) break;
     if (!kept.has(key)) url.searchParams.delete(key);
   }
@@ -116,6 +119,8 @@ export function urlForState(href, state, query) {
     url.searchParams.delete(key);
     values.forEach((value) => url.searchParams.append(key, value));
   }
+  if (state.genreMode === 'any') url.searchParams.set('genre-match', 'any');
+  else url.searchParams.delete('genre-match');
   if (state.sourceListMode === 'all') url.searchParams.set('list-match', 'all');
   else url.searchParams.delete('list-match');
   if (state.country) url.searchParams.set('country', state.country);
@@ -123,8 +128,8 @@ export function urlForState(href, state, query) {
   const language = canonicalLanguageCode(state.language);
   if (language) url.searchParams.set('language', language);
   else url.searchParams.delete('language');
-  if (state.decade !== '') url.searchParams.set('decade', String(state.decade));
-  else url.searchParams.delete('decade');
+  url.searchParams.delete('decade');
+  decadeValues(state.decade).forEach((year) => url.searchParams.append('decade', String(year)));
   if (state.runtime) url.searchParams.set('runtime', state.runtime);
   else url.searchParams.delete('runtime');
   if (state.view === 'ledger') url.searchParams.set('view', state.view);

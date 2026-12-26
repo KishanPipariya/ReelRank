@@ -10,6 +10,7 @@ export function bindLedgerHeading(view, shortcut) {
   mirror.append(track);
   let frame = 0;
   let widths = '';
+  const sort = document.querySelector('#sort-select');
 
   function update() {
     frame = 0;
@@ -17,6 +18,8 @@ export function bindLedgerHeading(view, shortcut) {
       mirror.hidden = true;
       return;
     }
+    const cells = [...head.rows[0].cells];
+    scroll.style.setProperty('--ledger-frozen-width', `${cells[0].getBoundingClientRect().width + cells[1].getBoundingClientRect().width}px`);
     const bounds = scroll.getBoundingClientRect();
     const heading = head.getBoundingClientRect();
     const shortcutBounds = shortcut.getBoundingClientRect();
@@ -26,14 +29,14 @@ export function bindLedgerHeading(view, shortcut) {
       mirror.hidden = true;
       return;
     }
-    const cells = [...head.rows[0].cells];
     const sizes = cells.map((cell) => cell.getBoundingClientRect().width);
-    const key = sizes.join(',');
+    const sortLabel = sort?.selectedOptions[0]?.textContent.trim() || '';
+    const key = JSON.stringify([sizes, sortLabel]);
     if (key !== widths) {
       widths = key;
       track.replaceChildren(...cells.map((cell, index) => {
         const item = document.createElement('span');
-        item.textContent = cell.textContent;
+        item.textContent = index === 1 && sortLabel ? `${cell.textContent} · ${sortLabel}` : cell.textContent;
         item.style.width = `${sizes[index]}px`;
         return item;
       }));
@@ -56,6 +59,8 @@ export function bindLedgerHeading(view, shortcut) {
   }
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule);
+  sort?.addEventListener('change', schedule);
+  document.addEventListener('catalogue:rendered', schedule);
   scroll.addEventListener('scroll', schedule, { passive: true });
   scroll.addEventListener('focusin', schedule);
   scroll.addEventListener('focusout', schedule);

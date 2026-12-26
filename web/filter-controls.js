@@ -1,3 +1,4 @@
+import { decadeValues } from './decade-selection.js';
 import { sourceListLabel } from './source-list-label.js';
 
 export function createFilterControls({ state, sources, elements, actions }) {
@@ -105,7 +106,7 @@ export function createFilterControls({ state, sources, elements, actions }) {
     });
     if (state.country) appendFacetChip(elements.activeGenreFilters, `Country: ${state.country}`, 'Remove production country filter', () => actions.setCountry(''));
     if (state.language) appendFacetChip(elements.activeGenreFilters, `Language: ${actions.languageLabel(state.language)}`, 'Remove original language filter', () => actions.setLanguage(''));
-    if (state.decade !== '') appendFacetChip(elements.activeGenreFilters, `${state.decade}s`, 'Remove decade filter', () => actions.setDecade(''));
+    decadeValues(state.decade).forEach((year) => appendFacetChip(elements.activeGenreFilters, `${year}s`, `Remove ${year}s filter`, () => actions.toggleDecade(year)));
     if (state.runtime) {
       const label = state.runtime === 'under-90' ? 'Under 90 min' : state.runtime === '90-120' ? '90–120 min' : 'Over 120 min';
       appendFacetChip(elements.activeGenreFilters, label, `Remove runtime filter: ${label}`, () => actions.setRuntime(''));
@@ -113,7 +114,7 @@ export function createFilterControls({ state, sources, elements, actions }) {
 
     const selectedFilterCount = state.genres.length + state.directors.length + state.sourceLists.length
       + Number(state.filter !== 'all') + Number(Boolean(state.country)) + Number(Boolean(state.language))
-      + Number(state.decade !== '') + Number(Boolean(state.runtime));
+      + decadeValues(state.decade).length + Number(Boolean(state.runtime));
     elements.mobileFilterActiveCount.textContent = selectedFilterCount
       ? `${selectedFilterCount} active ${selectedFilterCount === 1 ? 'filter' : 'filters'}`
       : 'No filters selected';
@@ -137,7 +138,7 @@ export function createFilterControls({ state, sources, elements, actions }) {
     });
     if (state.country) appendFacetChip(elements.mobileFilterActiveFilters, `Country: ${state.country}`, 'Remove production country filter', () => actions.setCountry(''));
     if (state.language) appendFacetChip(elements.mobileFilterActiveFilters, `Language: ${actions.languageLabel(state.language)}`, 'Remove original language filter', () => actions.setLanguage(''));
-    if (state.decade !== '') appendFacetChip(elements.mobileFilterActiveFilters, `${state.decade}s`, 'Remove decade filter', () => actions.setDecade(''));
+    decadeValues(state.decade).forEach((year) => appendFacetChip(elements.mobileFilterActiveFilters, `${year}s`, `Remove ${year}s filter`, () => actions.toggleDecade(year)));
     if (state.runtime) {
       const label = state.runtime === 'under-90' ? 'Under 90 min' : state.runtime === '90-120' ? '90–120 min' : 'Over 120 min';
       appendFacetChip(elements.mobileFilterActiveFilters, label, `Remove runtime filter: ${label}`, () => actions.setRuntime(''));
@@ -159,7 +160,7 @@ export function createFilterControls({ state, sources, elements, actions }) {
     elements.ledgerDisplayButton.classList.toggle('is-active', state.view === 'ledger');
     elements.ledgerDisplayButton.setAttribute('aria-pressed', String(state.view === 'ledger'));
     elements.decadeOptions.querySelectorAll('[data-decade]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.decade === (state.decade === '' ? '' : String(state.decade))));
+      button.setAttribute('aria-pressed', String(button.dataset.decade === '' ? !decadeValues(state.decade).length : decadeValues(state.decade).includes(Number(button.dataset.decade))));
     });
     elements.runtimeOptions.querySelectorAll('[data-runtime]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.runtime === state.runtime));
@@ -170,7 +171,8 @@ export function createFilterControls({ state, sources, elements, actions }) {
       button.setAttribute('aria-pressed', String(selected));
     });
     elements.genreOptions.querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = state.genres.includes(input.value); });
-    elements.genreFilterSummary.textContent = state.genres.length ? `All ${state.genres.length}` : 'Any';
+    document.querySelector('#genre-match').value = state.genreMode || 'all';
+    elements.genreFilterSummary.textContent = state.genres.length ? `${state.genreMode === 'any' ? 'Any' : 'All'} ${state.genres.length}` : 'Any';
     elements.clearGenresButton.hidden = state.genres.length === 0;
     renderSelectedGenres();
     elements.sourceListOptions.querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = state.sourceLists.includes(input.value); });
@@ -178,7 +180,7 @@ export function createFilterControls({ state, sources, elements, actions }) {
     elements.sourceListFilterSummary.textContent = state.sourceLists.length
       ? `${state.sourceListMode === 'all' ? 'All' : 'Any'} ${state.sourceLists.length}` : 'None selected';
     const activeFilterCount = state.genres.length + state.directors.length + state.sourceLists.length
-      + Number(Boolean(state.country)) + Number(state.decade !== '') + Number(Boolean(state.runtime));
+      + Number(Boolean(state.country)) + decadeValues(state.decade).length + Number(Boolean(state.runtime));
     const totalActiveFilterCount = activeFilterCount + Number(Boolean(state.language));
     elements.catalogFilterCount.hidden = totalActiveFilterCount === 0;
     elements.catalogFilterCount.textContent = totalActiveFilterCount ? String(totalActiveFilterCount) : '';

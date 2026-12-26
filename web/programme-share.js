@@ -1,3 +1,4 @@
+import { decadeDescription, decadeValues } from './decade-selection.js';
 import { fitStateUrlBudget, maxStateUrlLength, parseUrlState, urlForState } from './url-state.js';
 import { graphemePrefix } from './display-text.js';
 import { languageLabel } from './language-label.js';
@@ -14,7 +15,8 @@ export function programmeStateOmissions(href, state, query) {
     && (state.sourceListMode || 'any') === restored.sourceListMode
     && restored.country === state.country
     && restored.language === state.language
-    && restored.decade === state.decade
+    && (state.genreMode || 'all') === restored.genreMode
+    && sameValues(decadeValues(state.decade), decadeValues(restored.decade))
     && restored.runtime === state.runtime;
   if (!filtersMatch) omissions.push('filters');
   if (restored.sort !== state.sort) omissions.push('sort');
@@ -30,9 +32,9 @@ export function programmeShare(href, state, query, sourceLists = [], publicSiteU
   const parts = [
     state.country,
     state.language ? `Original language: ${languageLabel(state.language)}` : '',
-    state.decade !== '' ? `${state.decade}s` : '',
+    decadeDescription(state.decade),
     state.directors.length ? `Directed by ${state.directors.join(' or ')}` : '',
-    state.genres.join(' and '),
+    state.genres.join(state.genreMode === 'any' ? ' or ' : ' and '),
     state.sourceLists.length ? `From ${state.sourceLists.map((url) => sourceLists.find((list) => list.url === url)?.label || url).join(state.sourceListMode === 'all' ? ' and ' : ' or ')}` : '',
     state.runtime === 'under-90' ? 'Under 90 minutes' : state.runtime === '90-120' ? '90–120 minutes' : state.runtime === 'over-120' ? 'Over 120 minutes' : '',
     state.filter === 'watched' ? 'Watched' : state.filter === 'unwatched' ? 'Unwatched' : '',

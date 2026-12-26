@@ -17,7 +17,7 @@ import { sourceListsBySize } from '../web/source-lists.js';
 import { decorativeBackdropUrl } from '../web/wide-rails.js';
 import { canonicalLanguageCode, languageLabel } from '../web/language-label.js';
 import { countLanguages } from '../web/facet-counts.js';
-import { createLocalPreferences, parsePresetImport } from '../web/local-preferences.js';
+import { createLocalPreferences, parsePresetImport, validatePreferences } from '../web/local-preferences.js';
 import { catalogueCsv } from '../web/catalogue-download.js';
 import { editionFreshness, formatUpdatedAt } from '../web/edition-freshness.js';
 import { snapshotForDevMode, snapshotForDevModeInChunks } from '../web/dev-data.js';
@@ -27,6 +27,22 @@ test('director search can match names with internal punctuation removed', () => 
   assert.equal(joinedSearchText('Jean-Luc Godard'), 'jeanluc godard');
   assert.equal(joinedSearchText('Wong Kar-wai'), 'wong karwai');
   assert.equal(joinedSearchText('Céline Sciamma'), 'celine sciamma');
+});
+
+test('genre matching and multiple decades survive URLs and saved views', () => {
+  const state = { ...parseUrlState('?genre=Horror&genre=Comedy&genre-match=any&decade=1970&decade=1980'), sort: 'rank' };
+  const url = urlForState('https://example.com/', state, '');
+  const restored = parseUrlState(url.search);
+  assert.equal(restored.genreMode, 'any');
+  assert.deepEqual(restored.decade, [1980, 1970]);
+  assert.equal(matchesFilm({ genres: ['Horror'], year: '1975' }, state), true);
+  assert.equal(matchesFilm({ genres: ['Comedy'], year: '1985' }, state), true);
+  assert.equal(matchesFilm({ genres: ['Comedy'], year: '1995' }, state), false);
+  assert.equal(matchesFilm({ genres: ['Horror'], year: '1975' }, { ...state, genreMode: 'all' }), false);
+  const saved = validatePreferences({ presets: [{ name: 'Two decades', state }] });
+  assert.equal(saved.presets[0].state.genreMode, 'any');
+  assert.deepEqual(saved.presets[0].state.decade, [1980, 1970]);
+  assert.equal(parseUrlState('?genre=Horror&decade=1970').genreMode, 'all');
 });
 
 test('source lists use ascending catalogue size and alphabetical ties', () => {

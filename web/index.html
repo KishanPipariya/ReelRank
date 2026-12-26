@@ -187,7 +187,13 @@
                           <span class="sr-only">Search genres</span>
                           <input id="genre-search" type="search" placeholder="Search genres" autocomplete="off" />
                         </label>
-                        <p class="genre-filter-help">Selected genres stay first. Other genres sort by current-result count when opened; ties follow catalogue popularity. Films must match every selected genre.</p>
+                        <label class="source-list-match-label">Match selected genres
+                          <select id="genre-match">
+                            <option value="all">All selected genres</option>
+                            <option value="any">Any selected genre</option>
+                          </select>
+                        </label>
+                        <p class="genre-filter-help">Selected genres stay first. Other genres sort by current-result count when opened; ties follow catalogue popularity.</p>
                         <div id="genre-options" class="genre-options" role="group" aria-label="Filter films by genre"></div>
                         <button id="genre-options-toggle" class="facet-show-all" type="button" aria-expanded="false" hidden></button>
                         <p id="genre-empty-state" class="genre-empty-state" hidden>No genres match that search.</p>
@@ -198,7 +204,7 @@
                       <div class="decade-index">
                         <div id="decade-options" class="decade-options" role="group" aria-label="Filter films by release decade" aria-describedby="decade-index-help"></div>
                         <button id="decade-index-toggle" class="country-index-toggle" type="button" aria-expanded="false">Show all decades</button>
-                        <p id="decade-index-help" class="decade-scroll-hint">Choose a decade to show films from that era.</p>
+                        <p id="decade-index-help" class="decade-scroll-hint">Choose one or more decades to show films from those eras.</p>
                       </div>
                     </section>
                     </section>
@@ -350,6 +356,7 @@
                               <p id="programme-share-help" class="programme-share-help">Opens this selection with the same filters, sorting, and layout. Results follow the current catalogue.</p>
                               <label for="programme-share-url">View link</label>
                               <input id="programme-share-url" type="url" readonly />
+                              <button id="programme-share-native" class="print-programme-button" type="button" hidden>Share view</button>
                               <button id="programme-share-copy" class="print-programme-button" type="button">Copy view link</button>
                               <p id="programme-share-status" class="programme-share-status" role="status" aria-live="polite"></p>
                               <p id="programme-share-description" class="programme-share-description"></p>

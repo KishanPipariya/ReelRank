@@ -13,16 +13,17 @@ export function createCatalogueHistory({ elements, state, getFilmNavigation, upd
     const query = searchInput.value.trim();
     state.query = query;
     const url = urlForState(window.location.href, {
-      filter: state.filter, sort: state.sort, genres: state.genres, directors: state.directors,
+      filter: state.filter, sort: state.sort, genres: state.genres, genreMode: state.genreMode, directors: state.directors,
       sourceLists: state.sourceLists, sourceListMode: state.sourceListMode, country: state.country, language: state.language, decade: state.decade, runtime: state.runtime, view: state.view,
     }, query);
     searchInput.dataset.queryMissingFromUrl = String(Boolean(query && !url.searchParams.has('q')));
     const urlFacets = parseUrlState(url.search);
     const repeatedFacetsDiffer = ['genres', 'directors', 'sourceLists'].some((key) =>
       JSON.stringify(urlFacets[key]) !== JSON.stringify(state[key]));
-    const singleFacetsDiffer = ['filter', 'country', 'language', 'decade', 'runtime', 'view', 'sourceListMode'].some((key) =>
+    const singleFacetsDiffer = ['filter', 'country', 'language', 'runtime', 'view', 'sourceListMode', 'genreMode'].some((key) =>
       urlFacets[key] !== state[key]);
-    searchInput.dataset.filtersMissingFromUrl = String(repeatedFacetsDiffer || singleFacetsDiffer || urlFacets.sort !== state.sort);
+    const decadeDiffers = JSON.stringify(urlFacets.decade) !== JSON.stringify(state.decade);
+    searchInput.dataset.filtersMissingFromUrl = String(repeatedFacetsDiffer || singleFacetsDiffer || decadeDiffers || urlFacets.sort !== state.sort);
     updateSearchScopeCount(Number(searchInput.dataset.searchScopeCount) || 0);
     if (url.href === window.location.href) return;
     const method = replace ? 'replaceState' : 'pushState';

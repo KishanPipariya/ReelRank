@@ -1,3 +1,4 @@
+import { decadeValues } from './decade-selection.js';
 import { compareAlphabeticallyIgnoringThe, filmDecade } from './catalog.js';
 import { languageLabel } from './catalogue-text.js';
 import { countLanguages } from './facet-counts.js';
@@ -112,7 +113,7 @@ export function createFacetOptions({
     decadeOptions.querySelectorAll('[data-decade]').forEach((button) => {
       const value = button.dataset.decade;
       const isLeading = value === '' || leadingDecades.includes(Number(value));
-      const isSelected = button.getAttribute('aria-pressed') === 'true';
+      const isSelected = value !== '' && decadeValues(state.decade).includes(Number(value));
       button.hidden = !expanded && !isLeading && !isSelected;
     });
   }
@@ -253,7 +254,7 @@ export function createFacetOptions({
       return button;
     }));
     decadeIndexToggle.hidden = decades.length <= 3;
-    setDecadeIndexExpanded(Boolean(state.decade && !leadingDecades.includes(state.decade)));
+    setDecadeIndexExpanded(decadeValues(state.decade).some((year) => !leadingDecades.includes(year)));
     runtimeFilter.hidden = !store.films.some((film) => Number.isInteger(film.runtime_minutes) && film.runtime_minutes > 0);
     runtimeFilter.closest('.runtime-filter-group').hidden = runtimeFilter.hidden;
     setCountryIndexExpanded(countryIndexOptions.classList.contains('is-expanded'));
@@ -387,6 +388,7 @@ export function createFacetOptions({
     updateCountryIndexVisibility,
     updateLanguageIndexVisibility,
     setDecadeIndexExpanded,
+    updateDecadeIndexVisibility,
     buildGenreFilter,
     updateGenreOptionVisibility,
     sortGenreOptionsByCurrentCount,
